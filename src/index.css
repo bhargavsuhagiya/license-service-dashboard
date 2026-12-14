@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* shadcn/ui theme tokens. Trustgrid-tinted: primary is the brand teal. */
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 215 40% 17%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 40% 17%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 40% 17%;
+    --primary: 187 81% 29%; /* teal #0E7C86 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 215 40% 17%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 210 40% 94%;
+    --accent-foreground: 215 40% 17%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 20% 88%;
+    --input: 214 20% 88%;
+    --ring: 187 81% 29%;
+    --radius: 0.6rem;
+  }
+
+  .dark {
+    --background: 215 40% 10%;
+    --foreground: 210 40% 96%;
+    --card: 215 38% 13%;
+    --card-foreground: 210 40% 96%;
+    --popover: 215 38% 13%;
+    --popover-foreground: 210 40% 96%;
+    --primary: 187 70% 45%;
+    --primary-foreground: 215 40% 10%;
+    --secondary: 215 30% 20%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 215 30% 20%;
+    --muted-foreground: 215 16% 65%;
+    --accent: 215 30% 22%;
+    --accent-foreground: 210 40% 96%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 215 25% 24%;
+    --input: 215 25% 24%;
+    --ring: 187 70% 45%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
