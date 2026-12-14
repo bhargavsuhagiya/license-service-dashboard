@@ -1,22 +1,19 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-/** shadcn's class combiner: merges conditional + conflicting Tailwind classes. */
+/** Merge Tailwind CSS utility classes cleanly without conflicts. */
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
-/** Format a unix-seconds or ISO/date value as a short local date-time. */
-export function formatDate(value: string | number | Date | null | undefined): string {
+/** Format an ISO timestamp or Date as a readable enterprise date string. */
+export function formatDate(value: string | Date | null | undefined): string {
   if (!value) return "—";
-  const d =
-    typeof value === "number" ? new Date(value * 1000) : new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString(undefined, {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
   });
 }
