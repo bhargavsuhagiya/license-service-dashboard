@@ -4,6 +4,10 @@ import type {
   IssueResult,
   LicenseRecord,
 } from "@/features/licenses/types/license.types";
+import type {
+  SandboxQuotas,
+  SsiSandboxEntry,
+} from "@/features/ssi-sandboxing/types/sandbox.types";
 
 /**
  * Typed client for the TrustGrid License Service Admin API (ported from dev branch).
@@ -117,4 +121,15 @@ export const api = {
 
   // Audit
   listAudit: () => request<AuditEntry[]>("/admin/audit"),
+
+  // SSI Sandboxing (shared DB with NCC user approval)
+  listSsiSandboxes: () => request<SsiSandboxEntry[]>("/admin/ssi-sandboxes"),
+  updateSsiSandboxQuotas: (id: string, quotas: SandboxQuotas) =>
+    request<SsiSandboxEntry>(
+      `/admin/ssi-sandboxes/${encodeURIComponent(id)}/quotas`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(quotas),
+      },
+    ),
 };

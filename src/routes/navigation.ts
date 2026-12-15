@@ -1,4 +1,5 @@
 import {
+  FlaskConical,
   KeyRound,
   LayoutDashboard,
   ScrollText,
@@ -11,6 +12,7 @@ export const APP_ROUTES = {
   dashboard: "/dashboard",
   clients: "/clients",
   licenseManagement: "/license-management",
+  ssiSandboxing: "/ssi-sandboxing",
   auditLogs: "/audit-logs",
 } as const;
 
@@ -39,6 +41,12 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
     label: "License Management",
     description: "Issue, renew, and revoke enterprise licenses",
     icon: KeyRound,
+  },
+  {
+    to: APP_ROUTES.ssiSandboxing,
+    label: "SSI Sandboxing",
+    description: "Manage sandbox quotas for approved NCC users",
+    icon: FlaskConical,
   },
   {
     to: APP_ROUTES.auditLogs,

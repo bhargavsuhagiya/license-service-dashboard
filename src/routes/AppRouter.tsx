@@ -6,6 +6,7 @@ import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { ClientsPage } from "@/pages/ClientsPage";
 import { LicenseManagementPage } from "@/pages/LicenseManagementPage";
+import { SsiSandboxingPage } from "@/pages/SsiSandboxingPage";
 import { AuditLogsPage } from "@/pages/AuditLogsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
@@ -35,6 +36,10 @@ const router = createBrowserRouter([
           {
             path: APP_ROUTES.licenseManagement,
             element: <LicenseManagementPage />,
+          },
+          {
+            path: APP_ROUTES.ssiSandboxing,
+            element: <SsiSandboxingPage />,
           },
           {
             path: APP_ROUTES.auditLogs,
