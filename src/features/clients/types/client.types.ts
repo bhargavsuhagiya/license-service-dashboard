@@ -5,6 +5,8 @@ export interface ClientRecord {
   name: string;
   organization: string;
   email: string;
+  appName?: string;
+  appId?: string;
   status: ClientStatus;
   createdAt: string;
 }

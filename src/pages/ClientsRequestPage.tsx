@@ -1,19 +1,32 @@
 import { useCallback, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { useClients } from "@/hooks/useClients";
+import { useLicenses } from "@/hooks/useLicenses";
 import type { ClientRecord, CreateClientInput } from "@/features/clients/types/client.types";
 import { ClientsTable } from "@/features/clients/components/ClientsTable";
-import { ClientFormDialog, ClientViewDialog } from "@/features/clients/components/ClientDialogs";
+import { ClientFormDialog } from "@/features/clients/components/ClientDialogs";
+import { IssueLicenseDialog } from "@/features/licenses/components/IssueLicenseDialog";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export function ClientsRequestPage() {
-  const { clients, isLoading, createClient, updateClient } = useClients();
+  const { clients, isLoading, createClient, updateClient, activateClient } = useClients();
+  const { issueLicense } = useLicenses();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClients, setSelectedClients] = useState<ClientRecord[]>([]);
-  const [viewingClient, setViewingClient] = useState<ClientRecord | null>(null);
+  const [licenseTarget, setLicenseTarget] = useState<ClientRecord | null>(null);
+  const [activateTarget, setActivateTarget] = useState<ClientRecord | null>(null);
+  const [activating, setActivating] = useState(false);
   const [formState, setFormState] = useState<{
     open: boolean;
     mode: "create" | "edit";
@@ -28,12 +41,8 @@ export function ClientsRequestPage() {
     setFormState({ open: true, mode: "create", client: null });
   }, []);
 
-  const handleEditClient = useCallback((client: ClientRecord) => {
-    setFormState({ open: true, mode: "edit", client });
-  }, []);
-
   const handleViewClient = useCallback((client: ClientRecord) => {
-    setViewingClient(client);
+    setLicenseTarget(client);
   }, []);
 
   const handleFormSubmit = useCallback(
@@ -47,11 +56,22 @@ export function ClientsRequestPage() {
     [createClient, updateClient],
   );
 
+  async function handleConfirmActivate() {
+    if (!activateTarget) return;
+    setActivating(true);
+    try {
+      await activateClient(activateTarget.id);
+      setActivateTarget(null);
+    } finally {
+      setActivating(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Clients Request"
-        description="Manage and monitor registered client requests."
+        description="Manage and monitor registered client requests. Click a Pending badge to activate."
         actions={
           <Button onClick={handleOpenCreate}>
             <Plus className="h-4 w-4" />
@@ -90,7 +110,7 @@ export function ClientsRequestPage() {
             loading={isLoading}
             quickFilterText={searchQuery}
             onViewClient={handleViewClient}
-            onEditClient={handleEditClient}
+            onRequestActivate={setActivateTarget}
             onSelectionChange={setSelectedClients}
           />
         </CardContent>
@@ -104,7 +124,48 @@ export function ClientsRequestPage() {
         onSubmit={handleFormSubmit}
       />
 
-      <ClientViewDialog client={viewingClient} onClose={() => setViewingClient(null)} />
+      {/* Pending -> Active confirmation dialog */}
+      <Dialog
+        open={Boolean(activateTarget)}
+        onOpenChange={(open) => !open && setActivateTarget(null)}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Activate Client</DialogTitle>
+            <DialogDescription>
+              Change status of <strong>{activateTarget?.name}</strong> (
+              <code>{activateTarget?.id}</code>) from <strong>Pending</strong> to{" "}
+              <strong>Active</strong>? This enables SDK license issuance for this client.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setActivateTarget(null)}
+              disabled={activating}
+            >
+              Cancel
+            </Button>
+            <Button onClick={() => void handleConfirmActivate()} disabled={activating}>
+              {activating ? "Activating..." : "Confirm Activation"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pre-filled Issue SDK License modal triggered from Active client View action */}
+      <IssueLicenseDialog
+        clients={clients}
+        onIssue={issueLicense}
+        open={Boolean(licenseTarget)}
+        onOpenChange={(open) => {
+          if (!open) setLicenseTarget(null);
+        }}
+        initialClientId={licenseTarget?.id}
+        initialAppId={licenseTarget?.appId}
+        initialAppName={licenseTarget?.appName ?? licenseTarget?.name}
+        hideTrigger
+      />
     </div>
   );
 }

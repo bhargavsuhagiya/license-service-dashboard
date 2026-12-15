@@ -16,14 +16,40 @@ import {
 interface IssueLicenseDialogProps {
   clients: ClientRecord[];
   onIssue: (input: IssueLicenseInput) => Promise<string>;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  initialClientId?: string;
+  initialAppId?: string;
+  initialAppName?: string;
+  hideTrigger?: boolean;
 }
 
 const EXPIRY_OPTIONS = [30, 60, 90] as const;
 
-export function IssueLicenseDialog({ clients, onIssue }: IssueLicenseDialogProps) {
-  const [open, setOpen] = useState(false);
+export function IssueLicenseDialog({
+  clients,
+  onIssue,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  initialClientId,
+  initialAppId,
+  initialAppName,
+  hideTrigger = false,
+}: IssueLicenseDialogProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [issuedLicense, setIssuedLicense] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOnOpenChange) {
+      controlledOnOpenChange(next);
+    }
+    if (!isControlled) {
+      setUncontrolledOpen(next);
+    }
+  };
 
   async function handleCopy() {
     if (!issuedLicense) return;
@@ -36,18 +62,22 @@ export function IssueLicenseDialog({ clients, onIssue }: IssueLicenseDialogProps
     }
   }
 
+  const formKey = `${initialClientId ?? clients[0]?.id ?? "empty"}-${initialAppId ?? ""}`;
+
   return (
     <>
-      <Button
-        onClick={() => {
-          setIssuedLicense(null);
-          setCopied(false);
-          setOpen(true);
-        }}
-      >
-        <Plus className="h-4 w-4" />
-        Issue License
-      </Button>
+      {!hideTrigger && (
+        <Button
+          onClick={() => {
+            setIssuedLicense(null);
+            setCopied(false);
+            setOpen(true);
+          }}
+        >
+          <Plus className="h-4 w-4" />
+          Issue License
+        </Button>
+      )}
 
       <Dialog
         open={open}
@@ -84,8 +114,11 @@ export function IssueLicenseDialog({ clients, onIssue }: IssueLicenseDialogProps
           ) : (
             open && (
               <IssueLicenseForm
-                key={clients[0]?.id ?? "empty"}
+                key={formKey}
                 clients={clients}
+                initialClientId={initialClientId}
+                initialAppId={initialAppId}
+                initialAppName={initialAppName}
                 onCancel={() => setOpen(false)}
                 onSubmit={async (input) => {
                   const signed = await onIssue(input);
@@ -102,21 +135,33 @@ export function IssueLicenseDialog({ clients, onIssue }: IssueLicenseDialogProps
 
 interface IssueLicenseFormProps {
   clients: ClientRecord[];
+  initialClientId?: string;
+  initialAppId?: string;
+  initialAppName?: string;
   onCancel: () => void;
   onSubmit: (input: IssueLicenseInput) => Promise<void>;
 }
 
-function IssueLicenseForm({ clients, onCancel, onSubmit }: IssueLicenseFormProps) {
-  const [clientId, setClientId] = useState(clients[0]?.id ?? "");
+function IssueLicenseForm({
+  clients,
+  initialClientId,
+  initialAppId,
+  initialAppName,
+  onCancel,
+  onSubmit,
+}: IssueLicenseFormProps) {
+  const [clientId, setClientId] = useState(initialClientId ?? clients[0]?.id ?? "");
   const [expiresInDays, setExpiresInDays] = useState<number>(30);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // SDK fields
-  const [appId, setAppId] = useState("");
+  const selectedClient = clients.find((c) => c.id === clientId);
+  const [appId, setAppId] = useState(initialAppId ?? selectedClient?.appId ?? "");
   const [iosTeamId, setIosTeamId] = useState("");
   const [androidCertSha256, setAndroidCertSha256] = useState("");
   const [features, setFeatures] = useState("issuance, verification");
+
+  const resolvedAppName = initialAppName ?? selectedClient?.appName ?? selectedClient?.name;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,7 +197,8 @@ function IssueLicenseForm({ clients, onCancel, onSubmit }: IssueLicenseFormProps
       <DialogHeader>
         <DialogTitle>Issue SDK License</DialogTitle>
         <DialogDescription>
-          Generate a signed Ed25519 license for a mobile SDK application.
+          Generate a signed Ed25519 license for{" "}
+          {resolvedAppName ? <strong>{resolvedAppName}</strong> : "a mobile SDK application"}.
         </DialogDescription>
       </DialogHeader>
 
@@ -164,7 +210,14 @@ function IssueLicenseForm({ clients, onCancel, onSubmit }: IssueLicenseFormProps
           <select
             id="issue-client"
             value={clientId}
-            onChange={(e) => setClientId(e.target.value)}
+            onChange={(e) => {
+              const nextId = e.target.value;
+              setClientId(nextId);
+              const nextClient = clients.find((c) => c.id === nextId);
+              if (nextClient?.appId) {
+                setAppId(nextClient.appId);
+              }
+            }}
             className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             required
           >
@@ -211,6 +264,15 @@ function IssueLicenseForm({ clients, onCancel, onSubmit }: IssueLicenseFormProps
         </div>
 
         <div className="space-y-3">
+          {resolvedAppName && (
+            <div className="space-y-1.5">
+              <label htmlFor="sdk-appname" className="text-sm font-medium text-foreground">
+                App Name
+              </label>
+              <Input id="sdk-appname" value={resolvedAppName} disabled className="bg-muted" />
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <label htmlFor="sdk-appid" className="text-sm font-medium text-foreground">
               App ID (Bundle / Package) *

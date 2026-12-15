@@ -23,6 +23,7 @@ export interface ApiClientRecord {
   email: string | null;
   phone: string | null;
   appName: string | null;
+  appId?: string | null;
   appLink: string | null;
   notes: string | null;
   createdAt: string;
@@ -91,6 +92,11 @@ export const api = {
     request<ApiClientRecord>("/admin/clients", {
       method: "POST",
       body: JSON.stringify(data),
+    }),
+  updateClientStatus: (id: string, status: "Active" | "Inactive" | "Pending") =>
+    request<ApiClientRecord>(`/admin/clients/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
     }),
 
   // Licenses (SDK & Platform / Dashboard)

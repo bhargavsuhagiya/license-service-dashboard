@@ -17,26 +17,12 @@ const STATUS_BADGE_MAP: Record<ClientStatus, { variant: BadgeProps["variant"]; d
   Pending: { variant: "warning", dotClass: "bg-amber-500" },
 };
 
-function StatusCellRenderer(params: ICellRendererParams<ClientRecord, ClientStatus>) {
-  const status = params.value;
-  if (!status) return null;
-  const config = STATUS_BADGE_MAP[status];
-  return (
-    <div className="flex h-full items-center">
-      <Badge variant={config.variant}>
-        <span className={`h-1.5 w-1.5 rounded-full ${config.dotClass}`} />
-        {status}
-      </Badge>
-    </div>
-  );
-}
-
 interface ClientsTableProps {
   clients: ClientRecord[];
   loading?: boolean;
   quickFilterText?: string;
   onViewClient: (client: ClientRecord) => void;
-  onEditClient: (client: ClientRecord) => void;
+  onRequestActivate?: (client: ClientRecord) => void;
   onSelectionChange?: (selected: ClientRecord[]) => void;
 }
 
@@ -45,7 +31,7 @@ export function ClientsTable({
   loading = false,
   quickFilterText = "",
   onViewClient,
-  onEditClient,
+  onRequestActivate,
   onSelectionChange,
 }: ClientsTableProps) {
   const rowSelection = useMemo<RowSelectionOptions<ClientRecord>>(
@@ -102,7 +88,40 @@ export function ClientsTable({
         minWidth: 125,
         maxWidth: 145,
         flex: 0.7,
-        cellRenderer: StatusCellRenderer,
+        cellRenderer: (params: ICellRendererParams<ClientRecord, ClientStatus>) => {
+          const status = params.value;
+          const client = params.data;
+          if (!status || !client) return null;
+          const config = STATUS_BADGE_MAP[status];
+          if (status === "Pending" && onRequestActivate) {
+            return (
+              <div className="flex h-full items-center">
+                <button
+                  type="button"
+                  onClick={() => onRequestActivate(client)}
+                  title="Click to activate client"
+                  className="cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Badge
+                    variant={config.variant}
+                    className="transition-shadow hover:ring-2 hover:ring-amber-400/50"
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${config.dotClass}`} />
+                    {status}
+                  </Badge>
+                </button>
+              </div>
+            );
+          }
+          return (
+            <div className="flex h-full items-center">
+              <Badge variant={config.variant}>
+                <span className={`h-1.5 w-1.5 rounded-full ${config.dotClass}`} />
+                {status}
+              </Badge>
+            </div>
+          );
+        },
       },
       {
         headerName: "Created At",
@@ -116,9 +135,9 @@ export function ClientsTable({
       {
         headerName: "Actions",
         colId: "actions",
-        minWidth: 155,
-        maxWidth: 170,
-        flex: 0.8,
+        minWidth: 120,
+        maxWidth: 135,
+        flex: 0.7,
         sortable: false,
         filter: false,
         resizable: false,
@@ -129,13 +148,12 @@ export function ClientsTable({
             <ClientTableActions
               client={params.data}
               onView={onViewClient}
-              onEdit={onEditClient}
             />
           );
         },
       },
     ],
-    [onEditClient, onViewClient],
+    [onRequestActivate, onViewClient],
   );
 
   return (

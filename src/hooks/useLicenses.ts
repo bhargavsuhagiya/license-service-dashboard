@@ -111,21 +111,37 @@ export function useLicenses(clientId?: string) {
         return;
       }
 
-      const nextExpiry = new Date(Date.now() + expiresInDays * 86_400_000).toISOString();
-      setLicenses((prev) =>
-        prev.map((lic) =>
-          lic.id === id
-            ? {
-                ...lic,
-                status: "active",
-                effectiveStatus: "active",
-                expiresAt: nextExpiry,
-                revokedAt: null,
-                revokeReason: null,
-              }
-            : lic,
-        ),
-      );
+      setLicenses((prev) => {
+        const source = prev.find((lic) => lic.id === id);
+        if (!source) return prev;
+
+        const now = new Date();
+        const nextExpiry = new Date(now.getTime() + expiresInDays * 86_400_000).toISOString();
+        const newId = `lic_${source.type === "sdk" ? "sdk" : "plt"}_${Date.now().toString(36).toUpperCase()}`;
+        const encodedPayload = btoa(
+          JSON.stringify({
+            kid: source.kid,
+            type: source.type,
+            ...source.payloadJson,
+            renewedFrom: source.id,
+          }),
+        );
+
+        const renewedLicense: LicenseRecord = {
+          ...source,
+          id: newId,
+          status: "active",
+          effectiveStatus: "active",
+          issuedAt: now.toISOString(),
+          expiresAt: nextExpiry,
+          revokedAt: null,
+          revokeReason: null,
+          licenseString: `TG1.${encodedPayload}.SIG_LOCAL_RENEWED`,
+          createdAt: now.toISOString(),
+        };
+
+        return [renewedLicense, ...prev];
+      });
     },
     [reload],
   );

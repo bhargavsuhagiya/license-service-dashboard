@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { useClients } from "@/hooks/useClients";
 import { useLicenses } from "@/hooks/useLicenses";
 import type { LicenseRecord, LicenseType } from "@/features/licenses/types/license.types";
@@ -58,6 +58,17 @@ export function SdkLicensePage() {
     } finally {
       setActionBusy(false);
     }
+  }
+
+  function handleDownloadJson(license: LicenseRecord) {
+    const json = JSON.stringify(license.payloadJson, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${license.id}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -154,6 +165,12 @@ export function SdkLicensePage() {
             <Button variant="outline" onClick={() => setInspecting(null)}>
               Close
             </Button>
+            {inspecting && (
+              <Button onClick={() => handleDownloadJson(inspecting)}>
+                <Download className="h-4 w-4" />
+                Download JSON
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

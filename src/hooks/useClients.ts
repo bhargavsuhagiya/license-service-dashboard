@@ -10,6 +10,8 @@ function mapApiClient(row: ApiClientRecord): ClientRecord {
     name: row.appName || contactName || row.companyName,
     organization: row.companyName,
     email: row.email || "—",
+    appName: row.appName ?? undefined,
+    appId: row.appId ?? undefined,
     status: "Active",
     createdAt: row.createdAt,
   };
@@ -107,6 +109,23 @@ export function useClients() {
     );
   }, []);
 
+  const activateClient = useCallback(
+    async (id: string) => {
+      if (isApiConfigured()) {
+        await api.updateClientStatus(id, "Active");
+        await reload();
+        return;
+      }
+
+      setClients((prev) =>
+        prev.map((client) =>
+          client.id === id ? { ...client, status: "Active" } : client,
+        ),
+      );
+    },
+    [reload],
+  );
+
   return {
     clients,
     isLoading,
@@ -114,5 +133,6 @@ export function useClients() {
     reload,
     createClient,
     updateClient,
+    activateClient,
   };
 }

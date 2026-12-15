@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ColDef, ICellRendererParams } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
-import { Ban, Check, Copy, Eye, RefreshCw } from "lucide-react";
+import { Ban, Check, Copy, Download, RefreshCw } from "lucide-react";
 import { enterpriseGridTheme } from "@/lib/agGridTheme";
 import { formatDate } from "@/lib/utils";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
@@ -192,11 +192,11 @@ export function LicensesTable({
                 variant="ghost"
                 size="sm"
                 onClick={() => onInspect(record)}
-                aria-label={`Inspect ${record.id}`}
-                title="View payload"
+                aria-label={`Download JSON for ${record.id}`}
+                title="View & download JSON"
                 className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
               >
-                <Eye className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5" />
               </Button>
               <Button
                 variant="ghost"
