@@ -56,7 +56,7 @@ export function DashboardPage() {
         description="Overview of active client licenses, SDK vs Platform deployments, and recent audit activity."
         actions={
           <Button asChild>
-            <Link to={APP_ROUTES.licenseManagement}>Manage Licenses</Link>
+            <Link to={APP_ROUTES.sdkLicense}>Manage SDK Licenses</Link>
           </Button>
         }
       />
@@ -85,7 +85,7 @@ export function DashboardPage() {
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="text-base">Recent Licenses (SDK & Platform)</CardTitle>
             <Link
-              to={APP_ROUTES.licenseManagement}
+              to={APP_ROUTES.sdkLicense}
               className="text-xs font-medium text-primary hover:underline"
             >
               View all

@@ -10,9 +10,9 @@ import {
 export const APP_ROUTES = {
   login: "/login",
   dashboard: "/dashboard",
-  clients: "/clients",
-  licenseManagement: "/license-management",
-  ssiSandboxing: "/ssi-sandboxing",
+  clientsRequest: "/clients-request",
+  sdkLicense: "/sdk-license",
+  portalLicensing: "/portal-licensing",
   auditLogs: "/audit-logs",
 } as const;
 
@@ -31,21 +31,21 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
-    to: APP_ROUTES.clients,
-    label: "Clients",
-    description: "Manage and monitor registered clients",
+    to: APP_ROUTES.clientsRequest,
+    label: "Clients Request",
+    description: "Manage and monitor client requests",
     icon: Users,
   },
   {
-    to: APP_ROUTES.licenseManagement,
-    label: "License Management",
-    description: "Issue, renew, and revoke enterprise licenses",
+    to: APP_ROUTES.sdkLicense,
+    label: "SDK License",
+    description: "Issue, renew, and revoke SDK licenses",
     icon: KeyRound,
   },
   {
-    to: APP_ROUTES.ssiSandboxing,
-    label: "SSI Sandboxing",
-    description: "Manage sandbox quotas for approved NCC users",
+    to: APP_ROUTES.portalLicensing,
+    label: "Portal Licensing",
+    description: "Manage portal licensing quotas for approved NCC users",
     icon: FlaskConical,
   },
   {

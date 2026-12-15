@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-export function ClientsPage() {
+export function ClientsRequestPage() {
   const { clients, isLoading, createClient, updateClient } = useClients();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClients, setSelectedClients] = useState<ClientRecord[]>([]);
@@ -50,8 +50,8 @@ export function ClientsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Clients"
-        description="Manage and monitor registered clients."
+        title="Clients Request"
+        description="Manage and monitor registered client requests."
         actions={
           <Button onClick={handleOpenCreate}>
             <Plus className="h-4 w-4" />

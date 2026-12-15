@@ -4,9 +4,9 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { APP_ROUTES } from "@/routes/navigation";
 import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
-import { ClientsPage } from "@/pages/ClientsPage";
-import { LicenseManagementPage } from "@/pages/LicenseManagementPage";
-import { SsiSandboxingPage } from "@/pages/SsiSandboxingPage";
+import { ClientsRequestPage } from "@/pages/ClientsRequestPage";
+import { SdkLicensePage } from "@/pages/SdkLicensePage";
+import { PortalLicensingPage } from "@/pages/PortalLicensingPage";
 import { AuditLogsPage } from "@/pages/AuditLogsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
@@ -30,16 +30,16 @@ const router = createBrowserRouter([
             element: <DashboardPage />,
           },
           {
-            path: APP_ROUTES.clients,
-            element: <ClientsPage />,
+            path: APP_ROUTES.clientsRequest,
+            element: <ClientsRequestPage />,
           },
           {
-            path: APP_ROUTES.licenseManagement,
-            element: <LicenseManagementPage />,
+            path: APP_ROUTES.sdkLicense,
+            element: <SdkLicensePage />,
           },
           {
-            path: APP_ROUTES.ssiSandboxing,
-            element: <SsiSandboxingPage />,
+            path: APP_ROUTES.portalLicensing,
+            element: <PortalLicensingPage />,
           },
           {
             path: APP_ROUTES.auditLogs,

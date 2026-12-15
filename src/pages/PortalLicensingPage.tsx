@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 
 type ApprovalFilter = "all" | SandboxApprovalStatus;
 
-export function SsiSandboxingPage() {
+export function PortalLicensingPage() {
   const { sandboxes, isLoading, error, updateSandboxQuotas } = useSsiSandboxes();
   const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -33,8 +33,8 @@ export function SsiSandboxingPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="SSI Sandboxing"
-        description="Manage issuer, verifier, service, claim, and holder quotas for Super Admin-approved NCC users."
+        title="Portal Licensing"
+        description="Manage network, issuer, verifier, service, claim, and holder quotas for Super Admin-approved NCC users."
       />
 
       {error && (
@@ -63,7 +63,7 @@ export function SsiSandboxingPage() {
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">Allocated Issuers</p>
               <p className="text-2xl font-semibold text-foreground">{totalIssuers}</p>
-              <p className="text-xs text-muted-foreground">Across active sandboxes</p>
+              <p className="text-xs text-muted-foreground">Across active portals</p>
             </div>
             <div className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-primary">
               <Building2 className="h-4.5 w-4.5" />
@@ -76,7 +76,7 @@ export function SsiSandboxingPage() {
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">Allocated Verifiers</p>
               <p className="text-2xl font-semibold text-foreground">{totalVerifiers}</p>
-              <p className="text-xs text-muted-foreground">Across active sandboxes</p>
+              <p className="text-xs text-muted-foreground">Across active portals</p>
             </div>
             <div className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-primary">
               <FlaskConical className="h-4.5 w-4.5" />
@@ -127,8 +127,8 @@ export function SsiSandboxingPage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter NCC sandboxes..."
-              aria-label="Filter NCC sandboxes"
+              placeholder="Filter portal licenses..."
+              aria-label="Filter portal licenses"
               className="pl-9"
             />
           </div>

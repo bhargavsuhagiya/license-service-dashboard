@@ -21,7 +21,7 @@ import {
 
 type TypeFilter = "all" | LicenseType;
 
-export function LicenseManagementPage() {
+export function SdkLicensePage() {
   const { clients } = useClients();
   const { licenses, isLoading, error, issueLicense, renewLicense, revokeLicense } = useLicenses();
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
@@ -63,8 +63,8 @@ export function LicenseManagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="License Management"
-        description="Issue, renew, inspect, and revoke SDK and Platform (Dashboard) licenses."
+        title="SDK License"
+        description="Issue, renew, inspect, and revoke SDK licenses."
         actions={<IssueLicenseDialog clients={clients} onIssue={issueLicense} />}
       />
 
