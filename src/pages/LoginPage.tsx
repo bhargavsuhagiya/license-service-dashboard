@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { AlertCircle, KeyRound, Lock, LogIn, ShieldCheck } from "lucide-react";
+import { AlertCircle, KeyRound, Lock, LogIn } from "lucide-react";
 import { useAuth } from "@/auth/useAuth";
 import { STATIC_DEMO_CREDENTIALS } from "@/auth/staticAuth";
 import { APP_ROUTES } from "@/routes/navigation";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { TrustGridLogo } from "@/components/common/TrustGridLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -51,11 +52,11 @@ export function LoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center space-y-2 text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-sidebar text-sidebar-active-icon shadow-sm">
-            <ShieldCheck className="h-6 w-6" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-sidebar p-2.5 shadow-sm">
+            <TrustGridLogo className="h-7 w-7" />
           </div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Enterprise License Management Platform
+            TrustGrid License Management Platform
           </h1>
           <p className="text-sm text-muted-foreground">
             {mode === "static"

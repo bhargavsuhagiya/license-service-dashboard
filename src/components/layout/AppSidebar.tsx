@@ -1,8 +1,19 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { ChevronLeft, ChevronRight, ShieldCheck, X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/auth/useAuth";
 import { PRIMARY_NAV_ITEMS } from "@/routes/navigation";
+import { TrustGridLogo } from "@/components/common/TrustGridLogo";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Tooltip,
   TooltipContent,
@@ -13,17 +24,27 @@ import {
 interface AppSidebarProps {
   collapsed: boolean;
   mobileOpen: boolean;
-  onToggleCollapse: () => void;
   onCloseMobile: () => void;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "U";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function AppSidebar({
   collapsed,
   mobileOpen,
-  onToggleCollapse,
   onCloseMobile,
 }: AppSidebarProps) {
   const { pathname } = useLocation();
+  const { user, logout } = useAuth();
+  const [logoutPromptOpen, setLogoutPromptOpen] = useState(false);
+
+  const displayName = user?.name || user?.username || "Authenticated User";
+  const displayEmail = user?.email || user?.username || "";
 
   useEffect(() => {
     onCloseMobile();
@@ -37,6 +58,11 @@ export function AppSidebar({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen, onCloseMobile]);
+
+  async function handleConfirmLogout() {
+    setLogoutPromptOpen(false);
+    await logout();
+  }
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -57,7 +83,7 @@ export function AppSidebar({
           mobileOpen ? "w-64 translate-x-0" : "-translate-x-full w-64",
         )}
       >
-        {/* Brand bar */}
+        {/* Brand bar with TrustGrid logo */}
         <div
           className={cn(
             "flex h-14 shrink-0 items-center border-b border-sidebar-border px-4",
@@ -65,8 +91,8 @@ export function AppSidebar({
           )}
         >
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-sidebar-active border border-slate-700">
-              <ShieldCheck className="h-4.5 w-4.5 text-sidebar-active-icon" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-700 bg-sidebar-active p-1.5">
+              <TrustGridLogo className="h-5 w-5" />
             </div>
             <div
               className={cn("min-w-0 leading-tight", collapsed && "lg:hidden")}
@@ -75,7 +101,7 @@ export function AppSidebar({
                 TrustGrid
               </div>
               <div className="truncate text-[11px] text-sidebar-muted">
-                Enterprise Platform
+                License Platform
               </div>
             </div>
           </div>
@@ -113,7 +139,7 @@ export function AppSidebar({
                       className={cn(
                         "h-4.5 w-4.5 shrink-0 transition-colors",
                         isActive
-                          ? "text-sidebar-active-icon"
+                          ? "text-sidebar-white"
                           : "text-sidebar-muted group-hover:text-white",
                       )}
                     />
@@ -140,28 +166,105 @@ export function AppSidebar({
           })}
         </nav>
 
-        {/* Desktop collapse toggle */}
-        <div className="hidden border-t border-sidebar-border p-2.5 lg:block">
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        {/* User profile & logout section at bottom of sidebar */}
+        <div className="border-t border-sidebar-border p-3">
+          <div
             className={cn(
-              "flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-sidebar-muted transition-colors hover:bg-sidebar-active hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-active-icon",
-              collapsed && "justify-center px-2",
+              "flex items-center gap-2.5 rounded-md px-1.5 py-2",
+              collapsed && "lg:justify-center lg:px-0",
             )}
           >
             {collapsed ? (
-              <ChevronRight className="h-4 w-4 shrink-0" />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                    {getInitials(displayName)}
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="right" className="hidden lg:block">
+                  <div className="font-medium">{displayName}</div>
+                  {displayEmail && (
+                    <div className="text-[11px] text-slate-300">
+                      {displayEmail}
+                    </div>
+                  )}
+                </TooltipContent>
+              </Tooltip>
             ) : (
               <>
-                <ChevronLeft className="h-4 w-4 shrink-0" />
-                <span>Collapse sidebar</span>
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                  {getInitials(displayName)}
+                </div>
+                <div className="min-w-0 flex-1 leading-tight">
+                  <div className="truncate text-sm font-medium text-white">
+                    {displayName}
+                  </div>
+                  {displayEmail && (
+                    <div className="truncate text-[11px] text-sidebar-muted">
+                      {displayEmail}
+                    </div>
+                  )}
+                </div>
               </>
             )}
-          </button>
+          </div>
+
+          {collapsed ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => setLogoutPromptOpen(true)}
+                  aria-label="Sign out"
+                  className="mt-1.5 flex w-full items-center justify-center rounded-md px-2 py-2 text-sidebar-muted transition-colors hover:bg-sidebar-active hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-active-icon cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="hidden lg:block">
+                Sign out
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setLogoutPromptOpen(true)}
+              className="mt-1.5 flex w-full items-center gap-2.5 rounded-md border border-slate-700/80 bg-sidebar-active/70 px-3 py-2 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-active hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-active-icon cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5 shrink-0 text-sidebar-active-icon" />
+              <span>Sign out</span>
+            </button>
+          )}
         </div>
       </aside>
+
+      {/* Logout confirmation prompt */}
+      <Dialog open={logoutPromptOpen} onOpenChange={setLogoutPromptOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Sign out</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to sign out of your TrustGrid License
+              Management session?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setLogoutPromptOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void handleConfirmLogout()}
+            >
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </TooltipProvider>
   );
 }

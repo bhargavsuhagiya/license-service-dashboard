@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AuthContext } from "@/auth/authContext";
 import { extractAuthUser, getKeycloak, initKeycloak } from "@/auth/keycloak";
 import {
@@ -7,6 +7,7 @@ import {
   signInStatic,
   signOutStatic,
 } from "@/auth/staticAuth";
+import { configureApiAuth } from "@/lib/api";
 import type {
   AuthContextValue,
   AuthStatus,
@@ -45,6 +46,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initialStaticUser ? "static-dev-session" : null,
   );
   const [error, setError] = useState<string | null>(null);
+  const tokenRef = useRef<string | null>(token);
+
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
+
+  useEffect(() => {
+    configureApiAuth({
+      getToken: () => tokenRef.current,
+      onUnauthorized: () => {
+        if (mode === "static") {
+          signOutStatic();
+        }
+        setUser(null);
+        setToken(null);
+        setError("Your session expired. Please sign in again.");
+        setStatus("unauthenticated");
+      },
+    });
+  }, [mode]);
 
   const syncSessionState = useCallback(() => {
     try {

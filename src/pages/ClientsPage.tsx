@@ -41,7 +41,7 @@ export function ClientsPage() {
       if (existingId) {
         updateClient(existingId, data);
       } else {
-        createClient(data);
+        void createClient(data);
       }
     },
     [createClient, updateClient],

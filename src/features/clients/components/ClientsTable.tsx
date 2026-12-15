@@ -1,37 +1,15 @@
 import { useMemo } from "react";
-import {
-  AllCommunityModule,
-  ModuleRegistry,
-  themeQuartz,
-  type ColDef,
-  type ICellRendererParams,
-  type RowSelectionOptions,
+import type {
+  ColDef,
+  ICellRendererParams,
+  RowSelectionOptions,
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
+import { enterpriseGridTheme } from "@/lib/agGridTheme";
 import { formatDate } from "@/lib/utils";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { ClientTableActions } from "@/features/clients/components/ClientTableActions";
 import type { ClientRecord, ClientStatus } from "@/features/clients/types/client.types";
-
-ModuleRegistry.registerModules([AllCommunityModule]);
-
-const enterpriseGridTheme = themeQuartz.withParams({
-  backgroundColor: "#FFFFFF",
-  foregroundColor: "#0F172A",
-  headerBackgroundColor: "#F8FAFC",
-  headerTextColor: "#475569",
-  borderColor: "#E2E8F0",
-  rowHoverColor: "#F1F5F9",
-  selectedRowBackgroundColor: "#EFF6FF",
-  accentColor: "#2563EB",
-  fontFamily: "inherit",
-  fontSize: 13,
-  headerFontSize: 12,
-  headerFontWeight: 600,
-  rowHeight: 48,
-  headerHeight: 42,
-  wrapperBorderRadius: 0,
-});
 
 const STATUS_BADGE_MAP: Record<ClientStatus, { variant: BadgeProps["variant"]; dotClass: string }> = {
   Active: { variant: "success", dotClass: "bg-emerald-500" },

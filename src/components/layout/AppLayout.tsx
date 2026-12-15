@@ -24,7 +24,6 @@ export function AppLayout() {
       <AppSidebar
         collapsed={sidebarCollapsed}
         mobileOpen={mobileSidebarOpen}
-        onToggleCollapse={handleToggleDesktopSidebar}
         onCloseMobile={handleCloseMobileSidebar}
       />
 
