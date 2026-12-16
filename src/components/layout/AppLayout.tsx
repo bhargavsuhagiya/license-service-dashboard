@@ -34,7 +34,7 @@ export function AppLayout() {
         />
 
         <main className="flex-1 bg-background">
-          <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <div className="w-full px-4 py-6 sm:px-6">
             <Outlet />
           </div>
         </main>

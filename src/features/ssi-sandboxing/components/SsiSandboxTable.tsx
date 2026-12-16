@@ -199,8 +199,8 @@ export function SsiSandboxTable({
   );
 
   return (
-    <div className="w-full overflow-x-auto">
-      <div className="h-[520px] min-w-[1160px] w-full">
+    <div className="w-full">
+      <div className="h-[520px] w-full">
         <AgGridReact<SsiSandboxEntry>
           theme={enterpriseGridTheme}
           rowData={entries}

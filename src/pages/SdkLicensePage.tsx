@@ -88,15 +88,6 @@ export function SdkLicensePage() {
     );
   }
 
-  /** Download the decoded entitlements as JSON (for inspection only — NOT the signed file). */
-  function handleDownloadJson(license: LicenseRecord) {
-    triggerDownload(
-      JSON.stringify(license.payloadJson, null, 2),
-      `${license.id}.json`,
-      "application/json",
-    );
-  }
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -192,16 +183,10 @@ export function SdkLicensePage() {
               Close
             </Button>
             {inspecting && (
-              <>
-                <Button variant="outline" onClick={() => handleDownloadJson(inspecting)}>
-                  <Download className="h-4 w-4" />
-                  Download JSON
-                </Button>
-                <Button onClick={() => handleDownloadLic(inspecting)}>
-                  <Download className="h-4 w-4" />
-                  Download license.lic
-                </Button>
-              </>
+              <Button onClick={() => handleDownloadLic(inspecting)}>
+                <Download className="h-4 w-4" />
+                Download license.lic
+              </Button>
             )}
           </DialogFooter>
         </DialogContent>
