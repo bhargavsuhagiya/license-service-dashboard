@@ -69,15 +69,32 @@ export function SdkLicensePage() {
     }
   }
 
-  function handleDownloadJson(license: LicenseRecord) {
-    const json = JSON.stringify(license.payloadJson, null, 2);
-    const blob = new Blob([json], { type: "application/json" });
+  function triggerDownload(content: string, filename: string, mime: string) {
+    const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `${license.id}.json`;
+    anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
+  }
+
+  /** Download the signed, ready-to-ship license file (Base64 of {payload, signature, kid}). */
+  function handleDownloadLic(license: LicenseRecord) {
+    triggerDownload(
+      license.licenseString,
+      "license.lic",
+      "application/octet-stream",
+    );
+  }
+
+  /** Download the decoded entitlements as JSON (for inspection only — NOT the signed file). */
+  function handleDownloadJson(license: LicenseRecord) {
+    triggerDownload(
+      JSON.stringify(license.payloadJson, null, 2),
+      `${license.id}.json`,
+      "application/json",
+    );
   }
 
   return (
@@ -175,10 +192,16 @@ export function SdkLicensePage() {
               Close
             </Button>
             {inspecting && (
-              <Button onClick={() => handleDownloadJson(inspecting)}>
-                <Download className="h-4 w-4" />
-                Download JSON
-              </Button>
+              <>
+                <Button variant="outline" onClick={() => handleDownloadJson(inspecting)}>
+                  <Download className="h-4 w-4" />
+                  Download JSON
+                </Button>
+                <Button onClick={() => handleDownloadLic(inspecting)}>
+                  <Download className="h-4 w-4" />
+                  Download license.lic
+                </Button>
+              </>
             )}
           </DialogFooter>
         </DialogContent>
