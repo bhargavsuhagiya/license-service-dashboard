@@ -126,9 +126,9 @@ export function useClients() {
   }, []);
 
   const activateClient = useCallback(
-    async (id: string) => {
+    async (id: string, expiresInDays = 365) => {
       if (isApiConfigured()) {
-        await api.approveClient(id, 30);
+        await api.approveClient(id, expiresInDays);
         await reload();
         return;
       }

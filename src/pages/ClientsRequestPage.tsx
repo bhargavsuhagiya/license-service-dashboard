@@ -2,7 +2,10 @@ import { useCallback, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { useClients } from "@/hooks/useClients";
 import { useLicenses } from "@/hooks/useLicenses";
-import type { ClientRecord, CreateClientInput } from "@/features/clients/types/client.types";
+import type {
+  ClientRecord,
+  CreateClientInput,
+} from "@/features/clients/types/client.types";
 import type { IssueLicenseInput } from "@/features/licenses/types/license.types";
 import { ClientsTable } from "@/features/clients/components/ClientsTable";
 import { ClientFormDialog } from "@/features/clients/components/ClientDialogs";
@@ -13,7 +16,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 export function ClientsRequestPage() {
-  const { clients, isLoading, error, createClient, updateClient, activateClient } = useClients();
+  const {
+    clients,
+    isLoading,
+    error,
+    createClient,
+    updateClient,
+    activateClient,
+  } = useClients();
   const { issueLicense } = useLicenses();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClients, setSelectedClients] = useState<ClientRecord[]>([]);
@@ -52,7 +62,7 @@ export function ClientsRequestPage() {
       const signed = await issueLicense(input);
       const target = clients.find((c) => c.id === input.clientId);
       if (target && target.status === "Pending") {
-        await activateClient(target.id);
+        await activateClient(target.id, input.expiresInDays);
       }
       return signed;
     },
@@ -64,12 +74,12 @@ export function ClientsRequestPage() {
       <PageHeader
         title="Clients Request"
         description="Manage and monitor registered client requests. Click Pending or View / Edit to review and issue an SDK license."
-        actions={
-          <Button onClick={handleOpenCreate}>
-            <Plus className="h-4 w-4" />
-            Add Client
-          </Button>
-        }
+        // actions={
+        //   <Button onClick={handleOpenCreate}>
+        //     <Plus className="h-4 w-4" />
+        //     Add Client
+        //   </Button>
+        // }
       />
 
       {error && (

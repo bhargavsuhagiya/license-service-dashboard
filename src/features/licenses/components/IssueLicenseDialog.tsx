@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Check, Copy, Plus } from "lucide-react";
+import { Check, Copy, Pencil, Plus } from "lucide-react";
 import type { ClientRecord } from "@/features/clients/types/client.types";
 import type { IssueLicenseInput } from "@/features/licenses/types/license.types";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,15 @@ interface IssueLicenseDialogProps {
   hideTrigger?: boolean;
 }
 
-const EXPIRY_OPTIONS = [30, 60, 90] as const;
+const EXPIRY_OPTIONS = [
+  { days: 30, label: "30 days" },
+  { days: 60, label: "60 days" },
+  { days: 90, label: "90 days" },
+  { days: 180, label: "6 months (180 days)" },
+  { days: 365, label: "1 year (365 days)" },
+  { days: 730, label: "2 years (730 days)" },
+  { days: 1095, label: "3 years (1095 days)" },
+] as const;
 
 export function IssueLicenseDialog({
   clients,
@@ -161,21 +169,17 @@ function IssueLicenseForm({
   onSubmit,
 }: IssueLicenseFormProps) {
   const [clientId, setClientId] = useState(initialClientId ?? clients[0]?.id ?? "");
-  const [expiresInDays, setExpiresInDays] = useState<number>(30);
+  const [expiresInDays, setExpiresInDays] = useState<number>(365);
+  const [isEditingExpiry, setIsEditingExpiry] = useState(!initialClientId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const selectedClient = clients.find((c) => c.id === clientId);
-  const [appId, setAppId] = useState(initialAppId ?? selectedClient?.appId ?? "");
-  const [iosTeamId, setIosTeamId] = useState(
-    initialIosTeamId ?? selectedClient?.iosTeamId ?? "",
-  );
-  const [androidCertSha256, setAndroidCertSha256] = useState(
-    initialAndroidCertSha256 ?? selectedClient?.androidCertSha256 ?? "",
-  );
-  const [features, setFeatures] = useState("issuance, verification");
-
-  const resolvedAppName = initialAppName ?? selectedClient?.appName ?? selectedClient?.name;
+  const resolvedAppName = initialAppName ?? selectedClient?.appName ?? selectedClient?.name ?? "";
+  const resolvedAppId = initialAppId ?? selectedClient?.appId ?? "";
+  const resolvedIosTeamId = initialIosTeamId ?? selectedClient?.iosTeamId ?? "";
+  const resolvedAndroidCert =
+    initialAndroidCertSha256 ?? selectedClient?.androidCertSha256 ?? "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -188,13 +192,10 @@ function IssueLicenseForm({
         type: "sdk",
         expiresInDays,
         limits: {
-          appId: appId.trim(),
-          iosTeamId: iosTeamId.trim() || undefined,
-          androidCertSha256: androidCertSha256.trim() || undefined,
-          features: features
-            .split(",")
-            .map((f) => f.trim())
-            .filter(Boolean),
+          appId: resolvedAppId.trim(),
+          iosTeamId: resolvedIosTeamId.trim() || undefined,
+          androidCertSha256: resolvedAndroidCert.trim() || undefined,
+          features: ["issuance", "verification"],
         },
       });
     } catch (err: unknown) {
@@ -204,73 +205,61 @@ function IssueLicenseForm({
     }
   }
 
-  const canSubmit = Boolean(clientId) && appId.trim().length > 0;
+  const canSubmit = Boolean(clientId) && resolvedAppId.trim().length > 0;
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>Issue SDK License</DialogTitle>
         <DialogDescription>
-          Generate a signed Ed25519 license for{" "}
-          {resolvedAppName ? <strong>{resolvedAppName}</strong> : "a mobile SDK application"}.
+          Review pre-filled client details and select the license expiry duration.
         </DialogDescription>
       </DialogHeader>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <div className="space-y-1.5">
-          <label htmlFor="issue-client" className="text-sm font-medium text-foreground">
-            Client
-          </label>
-          <select
-            id="issue-client"
-            value={clientId}
-            onChange={(e) => {
-              const nextId = e.target.value;
-              setClientId(nextId);
-              const nextClient = clients.find((c) => c.id === nextId);
-              if (nextClient?.appId) {
-                setAppId(nextClient.appId);
-              }
-            }}
-            className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            required
-          >
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.id})
-              </option>
-            ))}
-          </select>
-        </div>
-
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor="issue-type" className="text-sm font-medium text-foreground">
-              License Type
+            <label htmlFor="issue-client" className="text-sm font-medium text-foreground">
+              Client
             </label>
-            <select
-              id="issue-type"
-              value="sdk"
-              disabled
-              className="flex h-9 w-full rounded-md border border-input bg-muted px-3 py-1 text-sm text-foreground shadow-xs opacity-80"
-            >
-              <option value="sdk">SDK (Mobile App)</option>
-            </select>
+            {initialClientId ? (
+              <Input
+                id="issue-client"
+                value={`${selectedClient?.name ?? clientId} (${clientId})`}
+                disabled
+                className="bg-muted"
+              />
+            ) : (
+              <select
+                id="issue-client"
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                required
+              >
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.id})
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="issue-expiry" className="text-sm font-medium text-foreground">
-              Expires In (days)
+              Expires In (days) *
             </label>
             <select
               id="issue-expiry"
               value={expiresInDays}
+              disabled={!isEditingExpiry}
               onChange={(e) => setExpiresInDays(Number(e.target.value))}
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:bg-muted disabled:opacity-80"
             >
-              {EXPIRY_OPTIONS.map((days) => (
+              {EXPIRY_OPTIONS.map(({ days, label }) => (
                 <option key={days} value={days}>
-                  {days} days
+                  {label}
                 </option>
               ))}
             </select>
@@ -289,14 +278,13 @@ function IssueLicenseForm({
 
           <div className="space-y-1.5">
             <label htmlFor="sdk-appid" className="text-sm font-medium text-foreground">
-              App ID (Bundle / Package) *
+              App ID (Bundle / Package)
             </label>
             <Input
               id="sdk-appid"
-              value={appId}
-              onChange={(e) => setAppId(e.target.value)}
-              placeholder="com.acme.wallet"
-              required
+              value={resolvedAppId || "—"}
+              disabled
+              className="bg-muted font-mono text-xs"
             />
           </div>
 
@@ -307,9 +295,9 @@ function IssueLicenseForm({
               </label>
               <Input
                 id="sdk-ios"
-                value={iosTeamId}
-                onChange={(e) => setIosTeamId(e.target.value)}
-                placeholder="AB12CD34EF"
+                value={resolvedIosTeamId || "—"}
+                disabled
+                className="bg-muted font-mono text-xs"
               />
             </div>
 
@@ -319,28 +307,27 @@ function IssueLicenseForm({
               </label>
               <Input
                 id="sdk-android"
-                value={androidCertSha256}
-                onChange={(e) => setAndroidCertSha256(e.target.value)}
-                placeholder="A1:B2:C3:..."
+                value={resolvedAndroidCert || "—"}
+                disabled
+                className="bg-muted font-mono text-xs"
               />
             </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="sdk-features" className="text-sm font-medium text-foreground">
-              Features (comma-separated)
-            </label>
-            <Input
-              id="sdk-features"
-              value={features}
-              onChange={(e) => setFeatures(e.target.value)}
-            />
           </div>
         </div>
 
         {error && <p className="text-xs text-destructive">{error}</p>}
 
         <DialogFooter className="pt-2">
+          {!isEditingExpiry && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsEditingExpiry(true)}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Edit Expiry
+            </Button>
+          )}
           <Button variant="outline" onClick={onCancel}>
             Cancel
           </Button>

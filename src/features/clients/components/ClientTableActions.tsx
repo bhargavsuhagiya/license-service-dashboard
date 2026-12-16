@@ -17,7 +17,7 @@ export function ClientTableActions({ client, onView }: ClientTableActionsProps) 
         size="sm"
         disabled={!canView}
         onClick={() => onView(client)}
-        aria-label={`View and edit ${client.name}`}
+        aria-label={`View ${client.name}`}
         title={
           canView
             ? "Review details & issue SDK license"
@@ -26,7 +26,7 @@ export function ClientTableActions({ client, onView }: ClientTableActionsProps) 
         className="h-7 px-2.5 text-xs text-primary hover:bg-primary/10 hover:text-primary-hover"
       >
         <Eye className="h-3.5 w-3.5" />
-        View / Edit
+        View
       </Button>
     </div>
   );
