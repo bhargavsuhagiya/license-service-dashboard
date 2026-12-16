@@ -1,5 +1,3 @@
-export type AuthMode = "static" | "keycloak";
-
 export interface AuthUser {
   id: string;
   username: string;
@@ -10,13 +8,7 @@ export interface AuthUser {
 
 export type AuthStatus = "initializing" | "authenticated" | "unauthenticated" | "error";
 
-export interface StaticCredentials {
-  username: string;
-  password: string;
-}
-
 export interface AuthContextValue {
-  mode: AuthMode;
   status: AuthStatus;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -24,7 +16,6 @@ export interface AuthContextValue {
   token: string | null;
   error: string | null;
   login: (redirectPath?: string) => Promise<void>;
-  loginWithCredentials: (credentials: StaticCredentials) => Promise<boolean>;
   logout: () => Promise<void>;
   refreshToken: () => Promise<boolean>;
   clearError: () => void;

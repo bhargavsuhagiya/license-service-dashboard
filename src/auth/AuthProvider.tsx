@@ -1,23 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AuthContext } from "@/auth/authContext";
 import { extractAuthUser, getKeycloak, initKeycloak } from "@/auth/keycloak";
-import {
-  getAuthMode,
-  getBackendSession,
-  getStaticSessionUser,
-  loginWithBackend,
-  signInStatic,
-  signOutStatic,
-} from "@/auth/staticAuth";
-import { configureApiAuth, isApiConfigured } from "@/lib/api";
-import type {
-  AuthContextValue,
-  AuthStatus,
-  AuthUser,
-  StaticCredentials,
-} from "@/types/auth.types";
+import { configureApiAuth } from "@/lib/api";
+import type { AuthContextValue, AuthStatus, AuthUser } from "@/types/auth.types";
 
-const API_BASE = import.meta.env.VITE_API_BASE?.trim() ?? "";
 const TOKEN_MIN_VALIDITY_SECONDS = 60;
 const TOKEN_REFRESH_INTERVAL_MS = 30_000;
 
@@ -31,32 +17,13 @@ function formatAuthError(error: unknown): string {
       return desc;
     }
   }
-  return "Unable to reach the authentication server.";
+  return "Unable to reach the Keycloak authentication server.";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const mode = getAuthMode();
-  const apiEnabled = isApiConfigured();
-
-  const initialBackend = mode === "static" && apiEnabled ? getBackendSession() : null;
-  const initialStaticUser = mode === "static" && !apiEnabled ? getStaticSessionUser() : null;
-
-  const [status, setStatus] = useState<AuthStatus>(() => {
-    if (mode === "static") {
-      if (apiEnabled) {
-        return initialBackend ? "authenticated" : "unauthenticated";
-      }
-      return initialStaticUser ? "authenticated" : "unauthenticated";
-    }
-    return "initializing";
-  });
-
-  const [user, setUser] = useState<AuthUser | null>(
-    initialBackend?.user ?? initialStaticUser,
-  );
-  const [token, setToken] = useState<string | null>(
-    initialBackend?.token ?? (initialStaticUser ? "static-dev-session" : null),
-  );
+  const [status, setStatus] = useState<AuthStatus>("initializing");
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const tokenRef = useRef<string | null>(token);
 
@@ -68,16 +35,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     configureApiAuth({
       getToken: () => tokenRef.current,
       onUnauthorized: () => {
-        if (mode === "static") {
-          signOutStatic();
-        }
-        setUser(null);
-        setToken(null);
-        setError("Your session expired or was rejected by the backend. Please sign in again.");
-        setStatus("unauthenticated");
+        setError(
+          "Backend API returned 401 Unauthorized. Ensure license-service-backend accepts Keycloak tokens.",
+        );
       },
     });
-  }, [mode]);
+  }, []);
 
   const syncSessionState = useCallback(() => {
     try {
@@ -100,9 +63,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshToken = useCallback(async (): Promise<boolean> => {
-    if (mode === "static") {
-      return apiEnabled ? Boolean(getBackendSession()) : Boolean(getStaticSessionUser());
-    }
     try {
       const kc = getKeycloak();
       if (!kc.authenticated) {
@@ -121,13 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("unauthenticated");
       return false;
     }
-  }, [apiEnabled, mode]);
+  }, []);
 
   useEffect(() => {
-    if (mode !== "keycloak") {
-      return undefined;
-    }
-
     let active = true;
 
     async function bootstrapKeycloak() {
@@ -181,10 +137,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [mode, refreshToken, syncSessionState]);
+  }, [refreshToken, syncSessionState]);
 
   useEffect(() => {
-    if (mode !== "keycloak" || status !== "authenticated") {
+    if (status !== "authenticated") {
       return undefined;
     }
 
@@ -195,71 +151,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [mode, status, refreshToken]);
+  }, [status, refreshToken]);
 
-  const login = useCallback(
-    async (redirectPath?: string) => {
-      if (mode === "static") {
-        return;
+  const login = useCallback(async (redirectPath?: string) => {
+    setError(null);
+    try {
+      const kc = getKeycloak();
+      const url = redirectPath
+        ? new URL(redirectPath, window.location.origin)
+        : new URL("/dashboard", window.location.origin);
+      // Strip stale OAuth callback params so they never nest inside redirect_uri.
+      for (const param of ["code", "state", "session_state", "iss"]) {
+        url.searchParams.delete(param);
       }
-      setError(null);
-      try {
-        const kc = getKeycloak();
-        const targetUrl = redirectPath
-          ? new URL(redirectPath, window.location.origin).toString()
-          : `${window.location.origin}/dashboard`;
-        await kc.login({ redirectUri: targetUrl });
-      } catch (err: unknown) {
-        setError(formatAuthError(err));
-        setStatus("error");
-      }
-    },
-    [mode],
-  );
-
-  const loginWithCredentials = useCallback(
-    async (credentials: StaticCredentials): Promise<boolean> => {
-      setError(null);
-      if (apiEnabled) {
-        try {
-          const session = await loginWithBackend(
-            API_BASE,
-            credentials.username,
-            credentials.password,
-          );
-          setUser(session.user);
-          setToken(session.token);
-          setStatus("authenticated");
-          return true;
-        } catch (err: unknown) {
-          setError(formatAuthError(err));
-          return false;
-        }
-      }
-
-      const authedUser = signInStatic(credentials);
-      if (!authedUser) {
-        setError("Invalid username or password. Use the configured local dummy credentials.");
-        return false;
-      }
-      setUser(authedUser);
-      setToken("static-dev-session");
-      setStatus("authenticated");
-      return true;
-    },
-    [apiEnabled],
-  );
+      await kc.login({ redirectUri: url.toString() });
+    } catch (err: unknown) {
+      setError(formatAuthError(err));
+      setStatus("error");
+    }
+  }, []);
 
   const logout = useCallback(async () => {
-    if (mode === "static") {
-      signOutStatic();
-      setUser(null);
-      setToken(null);
-      setError(null);
-      setStatus("unauthenticated");
-      return;
-    }
-
     try {
       const kc = getKeycloak();
       await kc.logout({
@@ -271,14 +183,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(formatAuthError(err));
       setStatus("unauthenticated");
     }
-  }, [mode]);
+  }, []);
 
   const clearError = useCallback(() => {
     setError(null);
   }, []);
 
   const value: AuthContextValue = {
-    mode,
     status,
     isAuthenticated: status === "authenticated",
     isLoading: status === "initializing",
@@ -286,7 +197,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     token,
     error,
     login,
-    loginWithCredentials,
     logout,
     refreshToken,
     clearError,

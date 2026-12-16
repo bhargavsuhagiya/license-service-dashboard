@@ -1,29 +1,28 @@
 import { useEffect, useRef } from "react";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useAuth } from "@/auth/useAuth";
-import { APP_ROUTES } from "@/routes/navigation";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
  * Route guard protecting all authenticated application routes.
- * - In "keycloak" mode: redirects unauthenticated users to Keycloak's hosted login page.
- * - In "static" mode: redirects unauthenticated users to /login.
+ * Redirects unauthenticated users directly to Keycloak's hosted login page (PKCE S256).
  */
 export function RequireAuth() {
-  const { mode, status, isAuthenticated, isLoading, error, login } = useAuth();
+  const { status, isAuthenticated, isLoading, error, login } = useAuth();
   const location = useLocation();
   const hasTriggeredRedirect = useRef(false);
 
   useEffect(() => {
-    if (mode === "keycloak" && status === "unauthenticated" && !hasTriggeredRedirect.current) {
+    const params = new URLSearchParams(location.search);
+    const hasOAuthCallback = params.has("code") || params.has("error");
+    if (status === "unauthenticated" && !hasOAuthCallback && !hasTriggeredRedirect.current) {
       hasTriggeredRedirect.current = true;
-      const returnPath = `${location.pathname}${location.search}${location.hash}`;
-      void login(returnPath);
+      void login(location.pathname);
     }
-  }, [mode, status, location.pathname, location.search, location.hash, login]);
+  }, [status, location.pathname, location.search, login]);
 
   if (isLoading) {
     return (
@@ -31,10 +30,6 @@ export function RequireAuth() {
         <LoadingSpinner label="Verifying authentication session..." />
       </div>
     );
-  }
-
-  if (mode === "static" && !isAuthenticated) {
-    return <Navigate to={APP_ROUTES.login} state={{ from: location }} replace />;
   }
 
   if (status === "error") {
@@ -60,7 +55,7 @@ export function RequireAuth() {
               className="w-full"
               onClick={() => {
                 hasTriggeredRedirect.current = false;
-                void login(`${location.pathname}${location.search}${location.hash}`);
+                void login(location.pathname);
               }}
             >
               <RefreshCw className="h-4 w-4" />
