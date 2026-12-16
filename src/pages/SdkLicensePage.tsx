@@ -32,10 +32,19 @@ export function SdkLicensePage() {
   const [revokeReason, setRevokeReason] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
 
+  const clientNameById = useMemo(
+    () => new Map(clients.map((c) => [c.id, c.organization || c.name])),
+    [clients],
+  );
+
   const filteredLicenses = useMemo(() => {
-    if (typeFilter === "all") return licenses;
-    return licenses.filter((l) => l.type === typeFilter);
-  }, [licenses, typeFilter]);
+    const enriched = licenses.map((l) => ({
+      ...l,
+      clientName: l.clientName || clientNameById.get(l.clientId) || l.clientId,
+    }));
+    if (typeFilter === "all") return enriched;
+    return enriched.filter((l) => l.type === typeFilter);
+  }, [licenses, typeFilter, clientNameById]);
 
   async function handleConfirmRenew() {
     if (!renewTarget) return;

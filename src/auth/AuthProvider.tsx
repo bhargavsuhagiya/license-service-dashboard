@@ -3,11 +3,13 @@ import { AuthContext } from "@/auth/authContext";
 import { extractAuthUser, getKeycloak, initKeycloak } from "@/auth/keycloak";
 import {
   getAuthMode,
+  getBackendSession,
   getStaticSessionUser,
+  loginWithBackend,
   signInStatic,
   signOutStatic,
 } from "@/auth/staticAuth";
-import { configureApiAuth } from "@/lib/api";
+import { configureApiAuth, isApiConfigured } from "@/lib/api";
 import type {
   AuthContextValue,
   AuthStatus,
@@ -15,6 +17,7 @@ import type {
   StaticCredentials,
 } from "@/types/auth.types";
 
+const API_BASE = import.meta.env.VITE_API_BASE?.trim() ?? "";
 const TOKEN_MIN_VALIDITY_SECONDS = 60;
 const TOKEN_REFRESH_INTERVAL_MS = 30_000;
 
@@ -28,22 +31,31 @@ function formatAuthError(error: unknown): string {
       return desc;
     }
   }
-  return "Unable to reach the Keycloak authentication server.";
+  return "Unable to reach the authentication server.";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const mode = getAuthMode();
-  const initialStaticUser = mode === "static" ? getStaticSessionUser() : null;
+  const apiEnabled = isApiConfigured();
+
+  const initialBackend = mode === "static" && apiEnabled ? getBackendSession() : null;
+  const initialStaticUser = mode === "static" && !apiEnabled ? getStaticSessionUser() : null;
 
   const [status, setStatus] = useState<AuthStatus>(() => {
     if (mode === "static") {
+      if (apiEnabled) {
+        return initialBackend ? "authenticated" : "unauthenticated";
+      }
       return initialStaticUser ? "authenticated" : "unauthenticated";
     }
     return "initializing";
   });
-  const [user, setUser] = useState<AuthUser | null>(initialStaticUser);
+
+  const [user, setUser] = useState<AuthUser | null>(
+    initialBackend?.user ?? initialStaticUser,
+  );
   const [token, setToken] = useState<string | null>(
-    initialStaticUser ? "static-dev-session" : null,
+    initialBackend?.token ?? (initialStaticUser ? "static-dev-session" : null),
   );
   const [error, setError] = useState<string | null>(null);
   const tokenRef = useRef<string | null>(token);
@@ -61,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setUser(null);
         setToken(null);
-        setError("Your session expired. Please sign in again.");
+        setError("Your session expired or was rejected by the backend. Please sign in again.");
         setStatus("unauthenticated");
       },
     });
@@ -89,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshToken = useCallback(async (): Promise<boolean> => {
     if (mode === "static") {
-      return Boolean(getStaticSessionUser());
+      return apiEnabled ? Boolean(getBackendSession()) : Boolean(getStaticSessionUser());
     }
     try {
       const kc = getKeycloak();
@@ -109,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("unauthenticated");
       return false;
     }
-  }, [mode]);
+  }, [apiEnabled, mode]);
 
   useEffect(() => {
     if (mode !== "keycloak") {
@@ -208,6 +220,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithCredentials = useCallback(
     async (credentials: StaticCredentials): Promise<boolean> => {
       setError(null);
+      if (apiEnabled) {
+        try {
+          const session = await loginWithBackend(
+            API_BASE,
+            credentials.username,
+            credentials.password,
+          );
+          setUser(session.user);
+          setToken(session.token);
+          setStatus("authenticated");
+          return true;
+        } catch (err: unknown) {
+          setError(formatAuthError(err));
+          return false;
+        }
+      }
+
       const authedUser = signInStatic(credentials);
       if (!authedUser) {
         setError("Invalid username or password. Use the configured local dummy credentials.");
@@ -218,7 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("authenticated");
       return true;
     },
-    [],
+    [apiEnabled],
   );
 
   const logout = useCallback(async () => {

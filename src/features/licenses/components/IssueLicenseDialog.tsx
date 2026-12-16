@@ -21,6 +21,8 @@ interface IssueLicenseDialogProps {
   initialClientId?: string;
   initialAppId?: string;
   initialAppName?: string;
+  initialIosTeamId?: string;
+  initialAndroidCertSha256?: string;
   hideTrigger?: boolean;
 }
 
@@ -34,6 +36,8 @@ export function IssueLicenseDialog({
   initialClientId,
   initialAppId,
   initialAppName,
+  initialIosTeamId,
+  initialAndroidCertSha256,
   hideTrigger = false,
 }: IssueLicenseDialogProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -119,6 +123,8 @@ export function IssueLicenseDialog({
                 initialClientId={initialClientId}
                 initialAppId={initialAppId}
                 initialAppName={initialAppName}
+                initialIosTeamId={initialIosTeamId}
+                initialAndroidCertSha256={initialAndroidCertSha256}
                 onCancel={() => setOpen(false)}
                 onSubmit={async (input) => {
                   const signed = await onIssue(input);
@@ -138,6 +144,8 @@ interface IssueLicenseFormProps {
   initialClientId?: string;
   initialAppId?: string;
   initialAppName?: string;
+  initialIosTeamId?: string;
+  initialAndroidCertSha256?: string;
   onCancel: () => void;
   onSubmit: (input: IssueLicenseInput) => Promise<void>;
 }
@@ -147,6 +155,8 @@ function IssueLicenseForm({
   initialClientId,
   initialAppId,
   initialAppName,
+  initialIosTeamId,
+  initialAndroidCertSha256,
   onCancel,
   onSubmit,
 }: IssueLicenseFormProps) {
@@ -157,8 +167,12 @@ function IssueLicenseForm({
 
   const selectedClient = clients.find((c) => c.id === clientId);
   const [appId, setAppId] = useState(initialAppId ?? selectedClient?.appId ?? "");
-  const [iosTeamId, setIosTeamId] = useState("");
-  const [androidCertSha256, setAndroidCertSha256] = useState("");
+  const [iosTeamId, setIosTeamId] = useState(
+    initialIosTeamId ?? selectedClient?.iosTeamId ?? "",
+  );
+  const [androidCertSha256, setAndroidCertSha256] = useState(
+    initialAndroidCertSha256 ?? selectedClient?.androidCertSha256 ?? "",
+  );
   const [features, setFeatures] = useState("issuance, verification");
 
   const resolvedAppName = initialAppName ?? selectedClient?.appName ?? selectedClient?.name;

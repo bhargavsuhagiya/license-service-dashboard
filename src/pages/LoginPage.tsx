@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, KeyRound, Lock, LogIn } from "lucide-react";
 import { useAuth } from "@/auth/useAuth";
 import { STATIC_DEMO_CREDENTIALS } from "@/auth/staticAuth";
+import { isApiConfigured } from "@/lib/api";
 import { APP_ROUTES } from "@/routes/navigation";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { TrustGridLogo } from "@/components/common/TrustGridLogo";
@@ -21,8 +22,15 @@ export function LoginPage() {
     useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [username, setUsername] = useState<string>(STATIC_DEMO_CREDENTIALS.username);
-  const [password, setPassword] = useState<string>(STATIC_DEMO_CREDENTIALS.password);
+  const apiEnabled = isApiConfigured();
+
+  const [username, setUsername] = useState<string>(
+    apiEnabled ? "" : STATIC_DEMO_CREDENTIALS.username,
+  );
+  const [password, setPassword] = useState<string>(
+    apiEnabled ? "" : STATIC_DEMO_CREDENTIALS.password,
+  );
+  const [submitting, setSubmitting] = useState(false);
 
   const fromState = location.state as { from?: { pathname?: string } } | null;
   const redirectTarget = fromState?.from?.pathname || APP_ROUTES.dashboard;
@@ -39,12 +47,17 @@ export function LoginPage() {
     return <Navigate to={redirectTarget} replace />;
   }
 
-  async function handleStaticSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleCredentialSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     clearError();
-    const ok = await loginWithCredentials({ username, password });
-    if (ok) {
-      navigate(redirectTarget, { replace: true });
+    setSubmitting(true);
+    try {
+      const ok = await loginWithCredentials({ username, password });
+      if (ok) {
+        navigate(redirectTarget, { replace: true });
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -59,21 +72,25 @@ export function LoginPage() {
             TrustGrid License Management Platform
           </h1>
           <p className="text-sm text-muted-foreground">
-            {mode === "static"
-              ? "Sign in with the local development administrator credentials."
-              : "Sign in with your corporate single sign-on credentials."}
+            {mode === "keycloak"
+              ? "Sign in with your corporate single sign-on credentials."
+              : apiEnabled
+                ? "Sign in with your license-service-backend admin account."
+                : "Sign in with the local development administrator credentials."}
           </p>
         </div>
 
         <Card className="border-border shadow-sm">
           <CardHeader className="space-y-1">
             <CardTitle className="text-base">
-              {mode === "static" ? "Administrator Sign In" : "Single Sign-On"}
+              {mode === "keycloak" ? "Single Sign-On" : "Administrator Sign In"}
             </CardTitle>
             <CardDescription>
-              {mode === "static"
-                ? "Static development authentication is active. Switch VITE_AUTH_MODE=keycloak to connect your Keycloak realm."
-                : "Authentication is managed exclusively through Keycloak (OIDC PKCE S256)."}
+              {mode === "keycloak"
+                ? "Authentication is managed exclusively through Keycloak (OIDC PKCE S256)."
+                : apiEnabled
+                  ? "Authenticates against POST /auth/login on license-service-backend."
+                  : "Static development mode is active (VITE_API_BASE is unset)."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -91,14 +108,16 @@ export function LoginPage() {
             )}
 
             {mode === "static" ? (
-              <form onSubmit={handleStaticSubmit} className="space-y-4">
+              <form onSubmit={(e) => void handleCredentialSubmit(e)} className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="login-username" className="text-sm font-medium text-foreground">
-                    Username
+                    {apiEnabled ? "Admin Email" : "Username"}
                   </label>
                   <Input
                     id="login-username"
+                    type={apiEnabled ? "email" : "text"}
                     autoComplete="username"
+                    placeholder={apiEnabled ? "bhargavs@trustgrid.com" : "admin.user"}
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
@@ -119,15 +138,22 @@ export function LoginPage() {
                   />
                 </div>
 
-                <div className="rounded-md border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">Dummy Credentials:</span>{" "}
-                  <code>{STATIC_DEMO_CREDENTIALS.username}</code> /{" "}
-                  <code>{STATIC_DEMO_CREDENTIALS.password}</code>
-                </div>
+                {!apiEnabled && (
+                  <div className="rounded-md border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">Dummy Credentials:</span>{" "}
+                    <code>{STATIC_DEMO_CREDENTIALS.username}</code> /{" "}
+                    <code>{STATIC_DEMO_CREDENTIALS.password}</code>
+                  </div>
+                )}
 
-                <Button type="submit" size="lg" className="w-full" disabled={!username || !password}>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full"
+                  disabled={submitting || !username || !password}
+                >
                   <LogIn className="h-4 w-4" />
-                  Sign in
+                  {submitting ? "Signing in..." : "Sign in"}
                 </Button>
               </form>
             ) : (

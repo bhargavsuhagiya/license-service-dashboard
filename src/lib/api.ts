@@ -4,15 +4,14 @@ import type {
   IssueResult,
   LicenseRecord,
 } from "@/features/licenses/types/license.types";
-import type {
-  SandboxQuotas,
-  SsiSandboxEntry,
-} from "@/features/ssi-sandboxing/types/sandbox.types";
 
 /**
- * Typed client for the TrustGrid License Service Admin API (ported from dev branch).
+ * Typed client for license-service-backend (http://localhost:4001).
  */
 const API_BASE = import.meta.env.VITE_API_BASE?.trim() ?? "";
+
+export type BackendClientStatus = "pending" | "active" | "suspended";
+export type BackendSubscriptionStatus = "active" | "suspended" | "expired" | "pending";
 
 export interface ApiClientRecord {
   id: string;
@@ -23,11 +22,61 @@ export interface ApiClientRecord {
   email: string | null;
   phone: string | null;
   appName: string | null;
-  appId?: string | null;
   appLink: string | null;
   notes: string | null;
+  status: BackendClientStatus;
+  tier: string;
+  platform: string | null;
+  androidPackageName: string | null;
+  androidCertSha256: string | null;
+  iosBundleId: string | null;
+  iosTeamId: string | null;
   createdAt: string;
+  updatedAt?: string;
   Licenses?: LicenseRecord[];
+}
+
+export interface ApproveClientResult {
+  clientId: string;
+  status: BackendClientStatus;
+  licenseId: string;
+  license: string;
+  expiresAt: string;
+  emailed: boolean;
+  emailError: string | null;
+}
+
+export interface BackendSubscriptionLimits {
+  maxNccSubusers: number;
+  maxNetworks: number;
+  maxIssuersPerNetwork: number;
+  maxVerifiersPerNetwork: number;
+  maxServicesPerIssuer: number;
+  maxClaimsPerVerifier: number;
+  maxDidsPerNetwork: number;
+}
+
+export interface ApiNccUserRow {
+  userId: number;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  organization: string | null;
+  networkCount: number;
+  subscription: {
+    id: number;
+    status: BackendSubscriptionStatus;
+    effectiveStatus: BackendSubscriptionStatus;
+    planId: number | null;
+    startDate: string | null;
+    expiryDate: string | null;
+    limits: BackendSubscriptionLimits;
+  } | null;
+}
+
+export interface UpdateNccLimitsPayload extends Partial<BackendSubscriptionLimits> {
+  status?: BackendSubscriptionStatus;
+  planId?: number | null;
 }
 
 export function isApiConfigured(): boolean {
@@ -84,7 +133,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  // Clients
+  // Clients (/admin/clients)
   listClients: () => request<ApiClientRecord[]>("/admin/clients"),
   getClient: (id: string) =>
     request<ApiClientRecord>(`/admin/clients/${encodeURIComponent(id)}`),
@@ -93,13 +142,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  updateClientStatus: (id: string, status: "Active" | "Inactive" | "Pending") =>
-    request<ApiClientRecord>(`/admin/clients/${encodeURIComponent(id)}/status`, {
-      method: "PATCH",
-      body: JSON.stringify({ status }),
-    }),
+  approveClient: (id: string, expiresInDays = 30) =>
+    request<ApproveClientResult>(
+      `/admin/clients/${encodeURIComponent(id)}/approve`,
+      {
+        method: "POST",
+        body: JSON.stringify({ expiresInDays }),
+      },
+    ),
 
-  // Licenses (SDK & Platform / Dashboard)
+  // SDK Licenses (/admin/licenses)
   listLicenses: (clientId?: string) => {
     const query = clientId
       ? `?${new URLSearchParams({ clientId }).toString()}`
@@ -111,7 +163,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  renewLicense: (id: string, expiresInDays?: number) =>
+  renewLicense: (id: string, expiresInDays = 90) =>
     request<IssueResult>(`/admin/licenses/${encodeURIComponent(id)}/renew`, {
       method: "POST",
       body: JSON.stringify({ expiresInDays }),
@@ -125,17 +177,14 @@ export const api = {
       },
     ),
 
-  // Audit
+  // Audit Logs (/admin/audit)
   listAudit: () => request<AuditEntry[]>("/admin/audit"),
 
-  // SSI Sandboxing (shared DB with NCC user approval)
-  listSsiSandboxes: () => request<SsiSandboxEntry[]>("/admin/ssi-sandboxes"),
-  updateSsiSandboxQuotas: (id: string, quotas: SandboxQuotas) =>
-    request<SsiSandboxEntry>(
-      `/admin/ssi-sandboxes/${encodeURIComponent(id)}/quotas`,
-      {
-        method: "PATCH",
-        body: JSON.stringify(quotas),
-      },
-    ),
+  // Portal Licensing / NCC Users (/admin/ncc-users)
+  listNccUsers: () => request<ApiNccUserRow[]>("/admin/ncc-users"),
+  setNccUserLimits: (userId: number, payload: UpdateNccLimitsPayload) =>
+    request<unknown>(`/admin/ncc-users/${encodeURIComponent(String(userId))}/limits`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
 };

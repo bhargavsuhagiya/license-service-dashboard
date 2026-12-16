@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 
 export function ClientsRequestPage() {
-  const { clients, isLoading, createClient, updateClient, activateClient } = useClients();
+  const { clients, isLoading, error, createClient, updateClient, activateClient } = useClients();
   const { issueLicense } = useLicenses();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClients, setSelectedClients] = useState<ClientRecord[]>([]);
@@ -79,6 +79,12 @@ export function ClientsRequestPage() {
           </Button>
         }
       />
+
+      {error && (
+        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          {error}
+        </div>
+      )}
 
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -164,6 +170,8 @@ export function ClientsRequestPage() {
         initialClientId={licenseTarget?.id}
         initialAppId={licenseTarget?.appId}
         initialAppName={licenseTarget?.appName ?? licenseTarget?.name}
+        initialIosTeamId={licenseTarget?.iosTeamId}
+        initialAndroidCertSha256={licenseTarget?.androidCertSha256}
         hideTrigger
       />
     </div>

@@ -1,26 +1,42 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, isApiConfigured, type ApiClientRecord } from "@/lib/api";
+import {
+  api,
+  isApiConfigured,
+  type ApiClientRecord,
+  type BackendClientStatus,
+} from "@/lib/api";
 import { MOCK_CLIENTS } from "@/features/clients/data/mockClients";
-import type { ClientRecord, CreateClientInput } from "@/features/clients/types/client.types";
+import type {
+  ClientRecord,
+  ClientStatus,
+  CreateClientInput,
+} from "@/features/clients/types/client.types";
+
+function mapClientStatus(status: BackendClientStatus | undefined): ClientStatus {
+  if (status === "active") return "Active";
+  if (status === "suspended") return "Inactive";
+  return "Pending";
+}
 
 function mapApiClient(row: ApiClientRecord): ClientRecord {
   const contactName = [row.firstName, row.lastName].filter(Boolean).join(" ").trim();
   return {
     id: row.id,
-    name: row.appName || contactName || row.companyName,
+    name: row.companyName || contactName || row.appName || row.id,
     organization: row.companyName,
     email: row.email || "—",
     appName: row.appName ?? undefined,
-    appId: row.appId ?? undefined,
-    status: "Active",
+    appId: row.androidPackageName || row.iosBundleId || undefined,
+    iosTeamId: row.iosTeamId ?? undefined,
+    androidCertSha256: row.androidCertSha256 ?? undefined,
+    status: mapClientStatus(row.status),
     createdAt: row.createdAt,
   };
 }
 
 /**
  * Clients data hook.
- * Uses the Admin API (/admin/clients) when VITE_API_BASE is set, otherwise
- * uses local mock client data for development.
+ * Connects to /admin/clients and POST /admin/clients/:id/approve when VITE_API_BASE is set.
  */
 export function useClients() {
   const [clients, setClients] = useState<ClientRecord[]>(() =>
@@ -112,7 +128,7 @@ export function useClients() {
   const activateClient = useCallback(
     async (id: string) => {
       if (isApiConfigured()) {
-        await api.updateClientStatus(id, "Active");
+        await api.approveClient(id, 30);
         await reload();
         return;
       }

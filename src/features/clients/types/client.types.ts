@@ -7,6 +7,8 @@ export interface ClientRecord {
   email: string;
   appName?: string;
   appId?: string;
+  iosTeamId?: string;
+  androidCertSha256?: string;
   status: ClientStatus;
   createdAt: string;
 }

@@ -7,10 +7,16 @@ import type {
   LicenseRecord,
 } from "@/features/licenses/types/license.types";
 
+function normalizeLicense(row: LicenseRecord): LicenseRecord {
+  return {
+    ...row,
+    type: row.type ?? "sdk",
+  };
+}
+
 /**
  * Licenses data hook.
- * Uses the Admin API (/admin/licenses) when VITE_API_BASE is set, otherwise
- * uses realistic SDK & Platform (Dashboard) dummy data for local development.
+ * Connects to /admin/licenses (issue, renew, revoke) when VITE_API_BASE is set.
  */
 export function useLicenses(clientId?: string) {
   const [licenses, setLicenses] = useState<LicenseRecord[]>(() =>
@@ -29,7 +35,7 @@ export function useLicenses(clientId?: string) {
     setError(null);
     try {
       const rows = await api.listLicenses(clientId);
-      setLicenses(rows);
+      setLicenses(rows.map(normalizeLicense));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load licenses.");
     } finally {
@@ -44,7 +50,7 @@ export function useLicenses(clientId?: string) {
       .listLicenses(clientId)
       .then((rows) => {
         if (!active) return;
-        setLicenses(rows);
+        setLicenses(rows.map(normalizeLicense));
         setError(null);
       })
       .catch((err: unknown) => {

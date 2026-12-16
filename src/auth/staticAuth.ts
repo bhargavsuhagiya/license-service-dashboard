@@ -1,10 +1,12 @@
 import type { AuthMode, AuthUser, StaticCredentials } from "@/types/auth.types";
 
 const STATIC_SESSION_KEY = "license_platform_static_session";
+const BACKEND_TOKEN_KEY = "license_platform_backend_token";
+const BACKEND_USER_KEY = "license_platform_backend_user";
 
 /**
  * Local development dummy credentials matching keycloak/realm-export.json.
- * Used only when VITE_AUTH_MODE=static.
+ * Used only when VITE_AUTH_MODE=static AND VITE_API_BASE is empty.
  */
 export const STATIC_DEMO_CREDENTIALS = {
   username: "admin.user",
@@ -51,7 +53,62 @@ export function signInStatic(credentials: StaticCredentials): AuthUser | null {
 export function signOutStatic(): void {
   try {
     sessionStorage.removeItem(STATIC_SESSION_KEY);
+    sessionStorage.removeItem(BACKEND_TOKEN_KEY);
+    sessionStorage.removeItem(BACKEND_USER_KEY);
   } catch {
     // Ignore storage failures in restricted contexts
   }
+}
+
+export function getBackendSession(): { token: string; user: AuthUser } | null {
+  try {
+    const token = sessionStorage.getItem(BACKEND_TOKEN_KEY);
+    const rawUser = sessionStorage.getItem(BACKEND_USER_KEY);
+    if (!token || !rawUser) return null;
+    return { token, user: JSON.parse(rawUser) as AuthUser };
+  } catch {
+    return null;
+  }
+}
+
+export function saveBackendSession(token: string, user: AuthUser): void {
+  try {
+    sessionStorage.setItem(BACKEND_TOKEN_KEY, token);
+    sessionStorage.setItem(BACKEND_USER_KEY, JSON.stringify(user));
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+export async function loginWithBackend(
+  apiBase: string,
+  email: string,
+  password: string,
+): Promise<{ token: string; user: AuthUser }> {
+  const res = await fetch(`${apiBase}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email.trim(), password }),
+  });
+
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || "Invalid email or password");
+  }
+
+  const data = (await res.json()) as {
+    token: string;
+    admin: { id: string; email: string; name: string | null };
+  };
+
+  const user: AuthUser = {
+    id: data.admin.id,
+    username: data.admin.email,
+    name: data.admin.name || data.admin.email,
+    email: data.admin.email,
+    roles: ["platform-admin"],
+  };
+
+  saveBackendSession(data.token, user);
+  return { token: data.token, user };
 }
