@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useClients } from "@/hooks/useClients";
 import { useLicenses } from "@/hooks/useLicenses";
 import type {
@@ -11,7 +11,6 @@ import { ClientsTable } from "@/features/clients/components/ClientsTable";
 import { ClientFormDialog } from "@/features/clients/components/ClientDialogs";
 import { IssueLicenseDialog } from "@/features/licenses/components/IssueLicenseDialog";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
@@ -37,10 +36,6 @@ export function ClientsRequestPage() {
     mode: "create",
     client: null,
   });
-
-  const handleOpenCreate = useCallback(() => {
-    setFormState({ open: true, mode: "create", client: null });
-  }, []);
 
   const handleViewClient = useCallback((client: ClientRecord) => {
     setLicenseTarget(client);
