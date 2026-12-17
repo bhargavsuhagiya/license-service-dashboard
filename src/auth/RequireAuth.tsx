@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router-dom";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { AlertTriangle, KeyRound, RefreshCw } from "lucide-react";
 import { useAuth } from "@/auth/useAuth";
+import { APP_ROUTES } from "@/routes/navigation";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,14 +16,15 @@ export function RequireAuth() {
   const location = useLocation();
   const hasTriggeredRedirect = useRef(false);
 
+  const params = new URLSearchParams(location.search);
+  const hasOAuthCallback = params.has("code") || params.has("error");
+
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const hasOAuthCallback = params.has("code") || params.has("error");
     if (status === "unauthenticated" && !hasOAuthCallback && !hasTriggeredRedirect.current) {
       hasTriggeredRedirect.current = true;
       void login(location.pathname);
     }
-  }, [status, location.pathname, location.search, login]);
+  }, [status, hasOAuthCallback, location.pathname, login]);
 
   if (isLoading) {
     return (
@@ -68,9 +70,22 @@ export function RequireAuth() {
   }
 
   if (!isAuthenticated) {
+    if (hasOAuthCallback) {
+      return <Navigate to={APP_ROUTES.login} replace />;
+    }
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4">
         <LoadingSpinner label="Redirecting to Keycloak login..." />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            void login(location.pathname);
+          }}
+        >
+          <KeyRound className="h-4 w-4" />
+          Continue to Keycloak
+        </Button>
       </div>
     );
   }

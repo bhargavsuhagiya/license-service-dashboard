@@ -18,11 +18,8 @@ interface IssueLicenseDialogProps {
   onIssue: (input: IssueLicenseInput) => Promise<string>;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  initialClient?: ClientRecord | null;
   initialClientId?: string;
-  initialAppId?: string;
-  initialAppName?: string;
-  initialIosTeamId?: string;
-  initialAndroidCertSha256?: string;
   hideTrigger?: boolean;
 }
 
@@ -41,11 +38,8 @@ export function IssueLicenseDialog({
   onIssue,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
+  initialClient,
   initialClientId,
-  initialAppId,
-  initialAppName,
-  initialIosTeamId,
-  initialAndroidCertSha256,
   hideTrigger = false,
 }: IssueLicenseDialogProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -74,7 +68,7 @@ export function IssueLicenseDialog({
     }
   }
 
-  const formKey = `${initialClientId ?? clients[0]?.id ?? "empty"}-${initialAppId ?? ""}`;
+  const resolvedId = initialClient?.id ?? initialClientId ?? clients[0]?.id ?? "empty";
 
   return (
     <>
@@ -101,7 +95,7 @@ export function IssueLicenseDialog({
           }
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-w-2xl">
           {issuedLicense ? (
             <>
               <DialogHeader>
@@ -126,13 +120,10 @@ export function IssueLicenseDialog({
           ) : (
             open && (
               <IssueLicenseForm
-                key={formKey}
+                key={resolvedId}
                 clients={clients}
+                initialClient={initialClient}
                 initialClientId={initialClientId}
-                initialAppId={initialAppId}
-                initialAppName={initialAppName}
-                initialIosTeamId={initialIosTeamId}
-                initialAndroidCertSha256={initialAndroidCertSha256}
                 onCancel={() => setOpen(false)}
                 onSubmit={async (input) => {
                   const signed = await onIssue(input);
@@ -149,40 +140,59 @@ export function IssueLicenseDialog({
 
 interface IssueLicenseFormProps {
   clients: ClientRecord[];
+  initialClient?: ClientRecord | null;
   initialClientId?: string;
-  initialAppId?: string;
-  initialAppName?: string;
-  initialIosTeamId?: string;
-  initialAndroidCertSha256?: string;
   onCancel: () => void;
   onSubmit: (input: IssueLicenseInput) => Promise<void>;
 }
 
 function IssueLicenseForm({
   clients,
+  initialClient,
   initialClientId,
-  initialAppId,
-  initialAppName,
-  initialIosTeamId,
-  initialAndroidCertSha256,
   onCancel,
   onSubmit,
 }: IssueLicenseFormProps) {
-  const [clientId, setClientId] = useState(initialClientId ?? clients[0]?.id ?? "");
+  const [clientId, setClientId] = useState(
+    initialClient?.id ?? initialClientId ?? clients[0]?.id ?? "",
+  );
   const [expiresInDays, setExpiresInDays] = useState<number>(365);
-  const [isEditingExpiry, setIsEditingExpiry] = useState(!initialClientId);
+  const [isEditingExpiry, setIsEditingExpiry] = useState(!initialClient && !initialClientId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const selectedClient = clients.find((c) => c.id === clientId);
-  const resolvedAppName = initialAppName ?? selectedClient?.appName ?? selectedClient?.name ?? "";
-  const resolvedAppId = initialAppId ?? selectedClient?.appId ?? "";
-  const resolvedIosTeamId = initialIosTeamId ?? selectedClient?.iosTeamId ?? "";
-  const resolvedAndroidCert =
-    initialAndroidCertSha256 ?? selectedClient?.androidCertSha256 ?? "";
+  const selected =
+    initialClient && initialClient.id === clientId
+      ? initialClient
+      : clients.find((c) => c.id === clientId);
+
+  const companyName = selected?.companyName ?? selected?.organization ?? "";
+  const companyType = selected?.companyType ?? "";
+  const firstName = selected?.firstName ?? "";
+  const lastName = selected?.lastName ?? "";
+  const email = selected?.email ?? "";
+  const phone = selected?.phone ?? "";
+  const appName = selected?.appName ?? "";
+  const appLink = selected?.appLink ?? "";
+  const notes = selected?.notes ?? "";
+  const androidPackageName = selected?.androidPackageName ?? selected?.appId ?? "";
+  const androidCertSha256 = selected?.androidCertSha256 ?? "";
+  const iosBundleId = selected?.iosBundleId ?? selected?.appId ?? "";
+  const iosTeamId = selected?.iosTeamId ?? "";
+
+  const canSubmit =
+    Boolean(clientId) &&
+    companyName.trim().length > 0 &&
+    email.trim().length > 0 &&
+    phone.trim().length > 0 &&
+    androidPackageName.trim().length > 0 &&
+    iosBundleId.trim().length > 0 &&
+    androidCertSha256.trim().length > 0 &&
+    iosTeamId.trim().length > 0;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canSubmit) return;
     setSaving(true);
     setError(null);
 
@@ -192,9 +202,9 @@ function IssueLicenseForm({
         type: "sdk",
         expiresInDays,
         limits: {
-          appId: resolvedAppId.trim(),
-          iosTeamId: resolvedIosTeamId.trim() || undefined,
-          androidCertSha256: resolvedAndroidCert.trim() || undefined,
+          appId: androidPackageName.trim() || iosBundleId.trim(),
+          iosTeamId: iosTeamId.trim() || undefined,
+          androidCertSha256: androidCertSha256.trim() || undefined,
           features: ["issuance", "verification"],
         },
       });
@@ -205,27 +215,25 @@ function IssueLicenseForm({
     }
   }
 
-  const canSubmit = Boolean(clientId) && resolvedAppId.trim().length > 0;
-
   return (
     <>
       <DialogHeader>
         <DialogTitle>Issue SDK License</DialogTitle>
         <DialogDescription>
-          Review pre-filled client details and select the license expiry duration.
+          Review pre-filled client details from the backend. Only expiry duration can be edited.
         </DialogDescription>
       </DialogHeader>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor="issue-client" className="text-sm font-medium text-foreground">
+            <label htmlFor="issue-client" className="text-xs font-medium text-foreground">
               Client
             </label>
-            {initialClientId ? (
+            {initialClient || initialClientId ? (
               <Input
                 id="issue-client"
-                value={`${selectedClient?.name ?? clientId} (${clientId})`}
+                value={`${selected?.name ?? clientId} (${clientId})`}
                 disabled
                 className="bg-muted"
               />
@@ -247,7 +255,7 @@ function IssueLicenseForm({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="issue-expiry" className="text-sm font-medium text-foreground">
+            <label htmlFor="issue-expiry" className="text-xs font-medium text-foreground">
               Expires In (days) *
             </label>
             <select
@@ -266,54 +274,29 @@ function IssueLicenseForm({
           </div>
         </div>
 
-        <div className="space-y-3">
-          {resolvedAppName && (
-            <div className="space-y-1.5">
-              <label htmlFor="sdk-appname" className="text-sm font-medium text-foreground">
-                App Name
-              </label>
-              <Input id="sdk-appname" value={resolvedAppName} disabled className="bg-muted" />
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <label htmlFor="sdk-appid" className="text-sm font-medium text-foreground">
-              App ID (Bundle / Package)
-            </label>
-            <Input
-              id="sdk-appid"
-              value={resolvedAppId || "—"}
-              disabled
-              className="bg-muted font-mono text-xs"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="sdk-ios" className="text-sm font-medium text-foreground">
-                iOS Team ID
-              </label>
-              <Input
-                id="sdk-ios"
-                value={resolvedIosTeamId || "—"}
-                disabled
-                className="bg-muted font-mono text-xs"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="sdk-android" className="text-sm font-medium text-foreground">
-                Android Cert SHA-256
-              </label>
-              <Input
-                id="sdk-android"
-                value={resolvedAndroidCert || "—"}
-                disabled
-                className="bg-muted font-mono text-xs"
-              />
-            </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ReadOnlyField label="Company Name *" value={companyName} />
+          <ReadOnlyField label="Company Type" value={companyType} />
+          <ReadOnlyField label="First Name" value={firstName} />
+          <ReadOnlyField label="Last Name" value={lastName} />
+          <ReadOnlyField label="Email *" value={email} />
+          <ReadOnlyField label="Phone *" value={phone} />
+          <ReadOnlyField label="App Name" value={appName} />
+          <ReadOnlyField label="App Link" value={appLink} />
+          <ReadOnlyField label="Android Package Name *" value={androidPackageName} mono />
+          <ReadOnlyField label="Android Cert SHA-256 *" value={androidCertSha256} mono />
+          <ReadOnlyField label="iOS Bundle ID *" value={iosBundleId} mono />
+          <ReadOnlyField label="iOS Team ID *" value={iosTeamId} mono />
+          <div className="sm:col-span-2">
+            <ReadOnlyField label="Notes" value={notes} />
           </div>
         </div>
+
+        {!canSubmit && (
+          <p className="text-xs text-amber-600">
+            All 7 compulsory fields (*) must be populated by the backend before issuing.
+          </p>
+        )}
 
         {error && <p className="text-xs text-destructive">{error}</p>}
 
@@ -337,5 +320,26 @@ function IssueLicenseForm({
         </DialogFooter>
       </form>
     </>
+  );
+}
+
+function ReadOnlyField({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <div className="space-y-1">
+      <label className="text-xs font-medium text-muted-foreground">{label}</label>
+      <Input
+        value={value || "—"}
+        disabled
+        className={`bg-muted ${mono ? "font-mono text-xs" : "text-sm"}`}
+      />
+    </div>
   );
 }

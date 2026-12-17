@@ -132,7 +132,7 @@ export function ClientsRequestPage() {
         onSubmit={handleFormSubmit}
       />
 
-      {/* Pre-filled Issue SDK License modal triggered from Pending badge or View / Edit */}
+      {/* Pre-filled Issue SDK License modal triggered from Pending badge or View */}
       <IssueLicenseDialog
         clients={clients}
         onIssue={handleIssueForClient}
@@ -140,11 +140,8 @@ export function ClientsRequestPage() {
         onOpenChange={(open) => {
           if (!open) setLicenseTarget(null);
         }}
+        initialClient={licenseTarget}
         initialClientId={licenseTarget?.id}
-        initialAppId={licenseTarget?.appId}
-        initialAppName={licenseTarget?.appName ?? licenseTarget?.name}
-        initialIosTeamId={licenseTarget?.iosTeamId}
-        initialAndroidCertSha256={licenseTarget?.androidCertSha256}
         hideTrigger
       />
     </div>

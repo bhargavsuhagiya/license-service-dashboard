@@ -1,29 +1,17 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Building2, FlaskConical, Search, ShieldCheck, Users } from "lucide-react";
 import { useSsiSandboxes } from "@/hooks/useSsiSandboxes";
-import type {
-  SandboxApprovalStatus,
-  SsiSandboxEntry,
-} from "@/features/ssi-sandboxing/types/sandbox.types";
+import type { SsiSandboxEntry } from "@/features/ssi-sandboxing/types/sandbox.types";
 import { SsiSandboxTable } from "@/features/ssi-sandboxing/components/SsiSandboxTable";
 import { SandboxQuotaDialog } from "@/features/ssi-sandboxing/components/SandboxQuotaDialog";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-type ApprovalFilter = "all" | SandboxApprovalStatus;
-
 export function PortalLicensingPage() {
   const { sandboxes, isLoading, error, updateSandboxQuotas } = useSsiSandboxes();
-  const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [editingEntry, setEditingEntry] = useState<SsiSandboxEntry | null>(null);
-
-  const filteredEntries = useMemo(() => {
-    if (approvalFilter === "all") return sandboxes;
-    return sandboxes.filter((entry) => entry.approvalStatus === approvalFilter);
-  }, [sandboxes, approvalFilter]);
 
   const approvedCount = sandboxes.filter((s) => s.approvalStatus === "Approved").length;
   const totalIssuers = sandboxes.reduce((sum, s) => sum + s.issuerCount, 0);
@@ -100,27 +88,7 @@ export function PortalLicensingPage() {
 
       {/* AG Grid Table Card */}
       <Card className="overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                { value: "all", label: "All" },
-                { value: "Approved", label: "Approved" },
-                { value: "Pending Approval", label: "Pending Approval" },
-                { value: "Suspended", label: "Suspended" },
-              ] as const
-            ).map((tab) => (
-              <Button
-                key={tab.value}
-                size="sm"
-                variant={approvalFilter === tab.value ? "default" : "outline"}
-                onClick={() => setApprovalFilter(tab.value)}
-              >
-                {tab.label}
-              </Button>
-            ))}
-          </div>
-
+        <div className="flex items-center justify-end border-b border-border px-4 py-3">
           <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -136,7 +104,7 @@ export function PortalLicensingPage() {
 
         <CardContent className="p-0">
           <SsiSandboxTable
-            entries={filteredEntries}
+            entries={sandboxes}
             loading={isLoading}
             quickFilterText={searchQuery}
             onConfigureQuotas={setEditingEntry}

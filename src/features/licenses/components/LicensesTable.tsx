@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import type {
   LicenseRecord,
   LicenseStatus,
-  LicenseType,
 } from "@/features/licenses/types/license.types";
 
 const STATUS_BADGE_MAP: Record<LicenseStatus, { variant: BadgeProps["variant"]; label: string }> = {
@@ -17,18 +16,6 @@ const STATUS_BADGE_MAP: Record<LicenseStatus, { variant: BadgeProps["variant"]; 
   expired: { variant: "warning", label: "Expired" },
   revoked: { variant: "destructive", label: "Revoked" },
 };
-
-function TypeCellRenderer(params: ICellRendererParams<LicenseRecord, LicenseType>) {
-  const type = params.value;
-  if (!type) return null;
-  return (
-    <div className="flex h-full items-center">
-      <Badge variant={type === "sdk" ? "default" : "secondary"}>
-        {type === "sdk" ? "SDK" : "Platform"}
-      </Badge>
-    </div>
-  );
-}
 
 function StatusCellRenderer(params: ICellRendererParams<LicenseRecord>) {
   const record = params.data;
@@ -134,15 +121,7 @@ export function LicensesTable({
         cellClass: "font-medium text-slate-900",
       },
       {
-        headerName: "Type",
-        field: "type",
-        minWidth: 110,
-        maxWidth: 125,
-        flex: 0.6,
-        cellRenderer: TypeCellRenderer,
-      },
-      {
-        headerName: "Bound To (App / Deployment)",
+        headerName: "App ID (Bundle / Package)",
         colId: "boundTo",
         minWidth: 210,
         valueGetter: (params) => (params.data ? formatBoundTarget(params.data) : "—"),

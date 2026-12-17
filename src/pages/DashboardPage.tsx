@@ -3,6 +3,7 @@ import { Activity, KeyRound, Layers, ShieldAlert, Smartphone, Users } from "luci
 import { useClients } from "@/hooks/useClients";
 import { useLicenses } from "@/hooks/useLicenses";
 import { useAuditLogs } from "@/hooks/useAuditLogs";
+import { useSsiSandboxes } from "@/hooks/useSsiSandboxes";
 import { APP_ROUTES } from "@/routes/navigation";
 import { formatDate } from "@/lib/utils";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -14,10 +15,11 @@ export function DashboardPage() {
   const { clients } = useClients();
   const { licenses } = useLicenses();
   const { entries } = useAuditLogs();
+  const { sandboxes } = useSsiSandboxes();
 
   const activeLicenses = licenses.filter((l) => (l.effectiveStatus ?? l.status) === "active").length;
   const sdkCount = licenses.filter((l) => l.type === "sdk").length;
-  const platformCount = licenses.filter((l) => l.type === "platform").length;
+  const portalCount = sandboxes.filter((s) => s.approvalStatus === "Approved").length;
   const inactiveOrRevoked = licenses.filter(
     (l) => (l.effectiveStatus ?? l.status) !== "active",
   ).length;
@@ -36,9 +38,9 @@ export function DashboardPage() {
       icon: KeyRound,
     },
     {
-      label: "SDK vs Platform",
-      value: `${sdkCount} / ${platformCount}`,
-      helper: "Mobile SDK / Dashboard deployments",
+      label: "SDK / Portal",
+      value: `${sdkCount} / ${portalCount}`,
+      helper: "Mobile SDK / Approved Portals",
       icon: Layers,
     },
     {
