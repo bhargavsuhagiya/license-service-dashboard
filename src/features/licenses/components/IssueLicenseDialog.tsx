@@ -68,7 +68,8 @@ export function IssueLicenseDialog({
     }
   }
 
-  const resolvedId = initialClient?.id ?? initialClientId ?? clients[0]?.id ?? "empty";
+  const resolvedId =
+    initialClient?.id ?? initialClientId ?? clients[0]?.id ?? "empty";
 
   return (
     <>
@@ -101,7 +102,8 @@ export function IssueLicenseDialog({
               <DialogHeader>
                 <DialogTitle>License Issued</DialogTitle>
                 <DialogDescription>
-                  Deliver this signed <code>license.lic</code> artifact to the client deployment.
+                  Deliver this signed <code>license.lic</code> artifact to the
+                  client deployment.
                 </DialogDescription>
               </DialogHeader>
               <div className="rounded-md border border-border bg-background p-3">
@@ -111,7 +113,11 @@ export function IssueLicenseDialog({
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => void handleCopy()}>
-                  {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                  {copied ? (
+                    <Check className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
                   {copied ? "Copied" : "Copy license.lic"}
                 </Button>
                 <Button onClick={() => setOpen(false)}>Done</Button>
@@ -157,7 +163,9 @@ function IssueLicenseForm({
     initialClient?.id ?? initialClientId ?? clients[0]?.id ?? "",
   );
   const [expiresInDays, setExpiresInDays] = useState<number>(365);
-  const [isEditingExpiry, setIsEditingExpiry] = useState(!initialClient && !initialClientId);
+  const [isEditingExpiry, setIsEditingExpiry] = useState(
+    !initialClient && !initialClientId,
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -175,7 +183,8 @@ function IssueLicenseForm({
   const appName = selected?.appName ?? "";
   const appLink = selected?.appLink ?? "";
   const notes = selected?.notes ?? "";
-  const androidPackageName = selected?.androidPackageName ?? selected?.appId ?? "";
+  const androidPackageName =
+    selected?.androidPackageName ?? selected?.appId ?? "";
   const androidCertSha256 = selected?.androidCertSha256 ?? "";
   const iosBundleId = selected?.iosBundleId ?? selected?.appId ?? "";
   const iosTeamId = selected?.iosTeamId ?? "";
@@ -185,10 +194,7 @@ function IssueLicenseForm({
     companyName.trim().length > 0 &&
     email.trim().length > 0 &&
     phone.trim().length > 0 &&
-    androidPackageName.trim().length > 0 &&
-    iosBundleId.trim().length > 0 &&
-    androidCertSha256.trim().length > 0 &&
-    iosTeamId.trim().length > 0;
+    androidPackageName.trim().length > 0;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -220,14 +226,18 @@ function IssueLicenseForm({
       <DialogHeader>
         <DialogTitle>Issue SDK License</DialogTitle>
         <DialogDescription>
-          Review pre-filled client details from the backend. Only expiry duration can be edited.
+          Review pre-filled client details from the backend. Only expiry
+          duration can be edited.
         </DialogDescription>
       </DialogHeader>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor="issue-client" className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="issue-client"
+              className="text-xs font-medium text-foreground"
+            >
               Client
             </label>
             {initialClient || initialClientId ? (
@@ -255,7 +265,10 @@ function IssueLicenseForm({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="issue-expiry" className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="issue-expiry"
+              className="text-xs font-medium text-foreground"
+            >
               Expires In (days) *
             </label>
             <select
@@ -283,10 +296,11 @@ function IssueLicenseForm({
           <ReadOnlyField label="Phone *" value={phone} />
           <ReadOnlyField label="App Name" value={appName} />
           <ReadOnlyField label="App Link" value={appLink} />
-          <ReadOnlyField label="Android Package Name *" value={androidPackageName} mono />
-          <ReadOnlyField label="Android Cert SHA-256 *" value={androidCertSha256} mono />
-          <ReadOnlyField label="iOS Bundle ID *" value={iosBundleId} mono />
-          <ReadOnlyField label="iOS Team ID *" value={iosTeamId} mono />
+          <ReadOnlyField
+            label="React Native Package Name / Bundle ID *"
+            value={androidPackageName}
+            mono
+          />
           <div className="sm:col-span-2">
             <ReadOnlyField label="Notes" value={notes} />
           </div>
@@ -294,7 +308,8 @@ function IssueLicenseForm({
 
         {!canSubmit && (
           <p className="text-xs text-amber-600">
-            All 7 compulsory fields (*) must be populated by the backend before issuing.
+            Company Name, Email, Phone, and React Native Package Name must be
+            populated before issuing.
           </p>
         )}
 
@@ -334,7 +349,9 @@ function ReadOnlyField({
 }) {
   return (
     <div className="space-y-1">
-      <label className="text-xs font-medium text-muted-foreground">{label}</label>
+      <label className="text-xs font-medium text-muted-foreground">
+        {label}
+      </label>
       <Input
         value={value || "—"}
         disabled
