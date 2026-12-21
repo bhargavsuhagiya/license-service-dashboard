@@ -14,7 +14,7 @@ export interface ClientRecord {
   appLink?: string;
   notes?: string;
   appId?: string;
-  androidPackageName?: string;
+  packageName?: string;
   androidCertSha256?: string;
   iosBundleId?: string;
   iosTeamId?: string;

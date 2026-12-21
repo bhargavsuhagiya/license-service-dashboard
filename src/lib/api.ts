@@ -27,7 +27,7 @@ export interface ApiClientRecord {
   status: BackendClientStatus;
   tier: string;
   platform: string | null;
-  androidPackageName: string | null;
+  packageName: string | null;
   androidCertSha256: string | null;
   iosBundleId: string | null;
   iosTeamId: string | null;

@@ -183,8 +183,8 @@ function IssueLicenseForm({
   const appName = selected?.appName ?? "";
   const appLink = selected?.appLink ?? "";
   const notes = selected?.notes ?? "";
-  const androidPackageName =
-    selected?.androidPackageName ?? selected?.appId ?? "";
+  const packageName =
+    selected?.packageName ?? selected?.appId ?? "";
   const androidCertSha256 = selected?.androidCertSha256 ?? "";
   const iosBundleId = selected?.iosBundleId ?? selected?.appId ?? "";
   const iosTeamId = selected?.iosTeamId ?? "";
@@ -194,7 +194,7 @@ function IssueLicenseForm({
     companyName.trim().length > 0 &&
     email.trim().length > 0 &&
     phone.trim().length > 0 &&
-    androidPackageName.trim().length > 0;
+    packageName.trim().length > 0;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -208,7 +208,7 @@ function IssueLicenseForm({
         type: "sdk",
         expiresInDays,
         limits: {
-          appId: androidPackageName.trim() || iosBundleId.trim(),
+          appId: packageName.trim() || iosBundleId.trim(),
           iosTeamId: iosTeamId.trim() || undefined,
           androidCertSha256: androidCertSha256.trim() || undefined,
           features: ["issuance", "verification"],
@@ -298,7 +298,7 @@ function IssueLicenseForm({
           <ReadOnlyField label="App Link" value={appLink} />
           <ReadOnlyField
             label="React Native Package Name / Bundle ID *"
-            value={androidPackageName}
+            value={packageName}
             mono
           />
           <div className="sm:col-span-2">
