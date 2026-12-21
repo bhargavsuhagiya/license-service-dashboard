@@ -28,10 +28,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const tokenRef = useRef<string | null>(token);
 
   useEffect(() => {
-    tokenRef.current = token;
-  }, [token]);
-
-  useEffect(() => {
     configureApiAuth({
       getToken: () => tokenRef.current,
       onUnauthorized: () => {
@@ -46,10 +42,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const kc = getKeycloak();
       if (kc.authenticated) {
+        tokenRef.current = kc.token ?? null;
         setUser(extractAuthUser(kc));
         setToken(kc.token ?? null);
         setStatus("authenticated");
       } else {
+        tokenRef.current = null;
         setUser(null);
         setToken(null);
         setStatus("unauthenticated");
@@ -70,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const refreshed = await kc.updateToken(TOKEN_MIN_VALIDITY_SECONDS);
       if (refreshed) {
+        tokenRef.current = kc.token ?? null;
         setToken(kc.token ?? null);
         setUser(extractAuthUser(kc));
       }
