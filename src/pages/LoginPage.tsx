@@ -47,7 +47,7 @@ export function LoginPage() {
           <CardHeader className="space-y-1">
             <CardTitle className="text-base">Single Sign-On</CardTitle>
             <CardDescription>
-              Authentication is managed exclusively through Keycloak (OIDC PKCE S256).
+              Authentication is managed exclusively through Keycloak.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
