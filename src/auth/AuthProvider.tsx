@@ -33,7 +33,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     configureApiAuth({
-      getToken: () => tokenRef.current,
+      // Read the LIVE Keycloak token as the source of truth. tokenRef is only a React-state
+      // mirror updated in an effect, which runs child-first — so on the first render after login
+      // the DashboardPage's mount fetches fire BEFORE that effect, seeing a stale/null ref and
+      // getting 401. Reading getKeycloak().token here avoids that ordering trap entirely; the ref
+      // stays as a fallback for the brief window before Keycloak is initialized.
+      getToken: () => {
+        try {
+          return getKeycloak().token ?? tokenRef.current;
+        } catch {
+          return tokenRef.current;
+        }
+      },
       onUnauthorized: () => {
         setError(
           "Backend API returned 401 Unauthorized. Ensure license-service-backend accepts Keycloak tokens.",
@@ -46,15 +57,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const kc = getKeycloak();
       if (kc.authenticated) {
+        tokenRef.current = kc.token ?? null; // sync immediately, before any child effect runs
         setUser(extractAuthUser(kc));
         setToken(kc.token ?? null);
         setStatus("authenticated");
       } else {
+        tokenRef.current = null;
         setUser(null);
         setToken(null);
         setStatus("unauthenticated");
       }
     } catch (err: unknown) {
+      tokenRef.current = null;
       setUser(null);
       setToken(null);
       setError(formatAuthError(err));
@@ -70,11 +84,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const refreshed = await kc.updateToken(TOKEN_MIN_VALIDITY_SECONDS);
       if (refreshed) {
+        tokenRef.current = kc.token ?? null;
         setToken(kc.token ?? null);
         setUser(extractAuthUser(kc));
       }
       return true;
     } catch {
+      tokenRef.current = null;
       setUser(null);
       setToken(null);
       setError("Your session has expired. Please sign in again.");
